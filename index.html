@@ -154,6 +154,13 @@ td select{font:inherit;font-size:14px;border:1px solid var(--mist);border-radius
 .f.cb input{width:22px;flex:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:480px){.two{grid-template-columns:1fr}}
+.gadd [hidden]{display:none!important}
+.gah{font-size:18px;margin:6px 0 10px}
+.gap{border:1px solid var(--line);border-radius:8px;padding:12px 14px 2px;margin-bottom:10px;background:var(--soft)}
+.gat{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.gap .pneeds{display:flex;flex-wrap:wrap;gap:0 18px}
+#a_addp{margin-bottom:14px}
+.gahint{font-size:14px;color:var(--mute);margin:4px 0 8px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:8px}
 .acts div{display:flex;gap:10px}
 .msg{padding:12px 16px;border-radius:6px;background:var(--soft);color:var(--mute);margin-bottom:16px}
@@ -478,34 +485,82 @@ function rsvpPanel(){
   if(!code&&!D.rsvp.length)return `<div class="rq"><h3>Odpovede hostí cez QR kód</h3><p class="rqs" style="margin:0">Hostia môžu potvrdiť účasť cez QR kód na oznámení. Kliknite na <b>QR kód pre hostí</b> a vytvorte ho.</p></div>`;
   return `<div class="rq"><h3>Odpovede hostí cez QR kód${nw.length?` · ${nw.length} ${nw.length===1?'nová':nw.length<5?'nové':'nových'}`:''}</h3><p class="rqs">${D.settings.rsvpOpen===false?'Formulár je zatvorený, hostia teraz nemôžu odpovedať. ':''}${nw.length?'Skontrolujte priradenie a uložte do zoznamu hostí.':'Žiadne nové odpovede.'}${old?` Spracované: ${old}. <button class="chip" data-rq="old">${F.rqOld?'Skryť':'Zobraziť'}</button>`:''}</p>
   ${nw.map(item).join('')}${F.rqOld?D.rsvp.filter(r=>r.status==='done'||r.status==='skip').sort((a,b)=>String(b.at).localeCompare(String(a.at))).map(r=>`<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b><span class="pill">${r.status==='skip'?'Zahodené':'Uložené'}</span><span class="pill ${r.attend==='yes'?'ok':'no'}">${r.attend==='yes'?'Príde':'Nepríde'}</span><button class="chip" data-rq="undo" data-id="${esc(r.id)}">Vrátiť medzi nové</button></div></div>`).join(''):''}</div>`}
+const ynSk=x=>x==='yes'?'áno':x==='?'?'zatiaľ nevieme':'nie';
 const personRole=p=>{const c=p.cat||(p.kid?'kid':'adult'),a=p.age!=null&&p.age!==''?p.age+' r.':'';return c==='kid'?'dieťa'+(a?' '+a:''):c==='teen'?(a?'mládež '+a:'13–18 r.'):''};
 const personNeeds=p=>Array.isArray(p.needs)&&p.needs.length?'Pre dieťa: '+p.needs.map(x=>NEEDS[x]||x).join(', '):'';
 function findGuestByName(nm,skip){const a=normName(nm);if(a.length<2)return null;return D.guests.find(g=>!skip.has(g.id)&&(()=>{const b=normName(g.name);return a.length===b.length&&a.every(w=>b.includes(w))})())||null}
 async function rsvpApply(id){const r=D.rsvp.find(x=>x.id===id);if(!r||!db)return;const sel=el.querySelector(`[data-rqg="${CSS.escape(id)}"]`),gid=sel?sel.value:'';
-  const yes=r.attend==='yes',ps=rsvpPersons(r),day=String(r.at||'').slice(0,10);
-  const common=[r.v>=2&&'Kostol: '+(r.church==='yes'?'áno':'nie')+', oslava: '+(r.party==='yes'?'áno':'nie'),...rsvpExtra(r).filter(x=>!/^Strava:/.test(x))].filter(Boolean);
-  const base={rsvp:yes?'Príde':'Nepríde'};if(yes&&r.stay)base.stay=r.stay==='yes'?'Áno':'Nie';
-  const cat=SIDECAT[r.side];
-  try{
+  try{const ids=await answerToGuests(r,gid);await db.collection('rsvp').doc(id).update({status:'done',guest:ids[0],guests:ids});
+    toast(ids.length>1?`Uložené ako ${ids.length} samostatných hostí.`:gid?'Údaje hosťa sú doplnené.':'Hosť je pridaný do zoznamu.')}catch(e){toast('Uloženie sa nepodarilo.')}}
+/* odpoveď (z QR formulára alebo ručne zadaná) -> hostia v zozname; vráti ich id */
+async function answerToGuests(r,gid,ext={}){
+  const man=!!ext.manual,src=man?'Pridané ručne':'Z formulára',yes=r.attend==='yes'||r.attend==='?',ps=rsvpPersons(r),day=String(r.at||'').slice(0,10);
+  const common=[r.v>=2&&!(r.church==='?'&&r.party==='?')&&'Kostol: '+ynSk(r.church)+', oslava: '+ynSk(r.party),...rsvpExtra(r).filter(x=>!/^Strava:/.test(x))].filter(Boolean);
+  const base={rsvp:r.attend==='?'?'Pozvaný':yes?'Príde':'Nepríde'};if(yes&&r.stay)base.stay=r.stay==='yes'?'Áno':'Nie';
+  const cat=ext.cat||SIDECAT[r.side];const own=i=>i===0?{...(ext.tag?{tag:ext.tag}:{}),...(ext.group?{group:ext.group}:{})}:(ext.group?{group:ext.group}:{});
+  {
     if(!yes||ps.length<=1){ // jedna osoba alebo nepríde
       const p0=ps[0]||{},p={...base,count:1,kids:p0.kid?1:0};const dg=[p0.diet&&!/^Iné/.test(p0.diet)?p0.diet.toLowerCase():'',p0.allergy].filter(Boolean).join(', ')||r.diet;if(dg)p.diet=dg;
       const role=personRole(p0);if(role)p.role=role;const extra=[personNeeds(p0),...common].filter(Boolean).join('\n');
       let target=gid;
-      if(gid){const g=D.guests.find(x=>x.id===gid);if(extra)p.note=[g&&g.note,'Z formulára ('+day+'):\n'+extra].filter(Boolean).join('\n\n');await db.collection('guests').doc(gid).update(p)}
-      else{const ref=await db.collection('guests').add({name:r.name,stay:'Nie',...p,cat:cat||'Iné',note:extra?'Z formulára:\n'+extra:''});target=ref.id}
-      await db.collection('rsvp').doc(id).update({status:'done',guest:target,guests:[target]});toast(gid?'Údaje hosťa sú doplnené.':'Hosť je pridaný do zoznamu.');return}
+      if(gid){const g=D.guests.find(x=>x.id===gid);if(extra)p.note=[g&&g.note,src+' ('+day+'):\n'+extra].filter(Boolean).join('\n\n');await db.collection('guests').doc(gid).update(p)}
+      else{const ref=await db.collection('guests').add({name:r.name,stay:'Nie',...p,cat:p.kids&&man?'Dieťa':(cat||'Iné'),...own(0),note:extra?src+':\n'+extra:''});target=ref.id}
+      return [target]}
     // viac osôb: každá je samostatný hosť, spolu tvoria domácnosť (hh)
     const used=new Set(),ids=[];let hh='';
     for(let i=0;i<ps.length;i++){const pp=ps[i];
-      let g=i===0&&gid?D.guests.find(x=>x.id===gid):findGuestByName(pp.name,used);
+      let g=i===0&&gid?D.guests.find(x=>x.id===gid):man?null:findGuestByName(pp.name,used);
       const dg=[pp.diet&&!/^Iné/.test(pp.diet)?pp.diet.toLowerCase():'',pp.allergy].filter(Boolean).join(', ');
       const p={...base,count:1,kids:pp.kid?1:0};if(dg)p.diet=dg;const role=personRole(pp);if(role)p.role=role;
-      const extra=[i===0?'Odpoveď za: '+ps.map(x=>x.name).join(', '):'Prišiel/a s: '+ps[0].name,personNeeds(pp),...(i===0?common:[])].filter(Boolean).join('\n');
-      if(g){used.add(g.id);if(!hh)hh=g.hh||g.id;p.hh=hh;p.note=[g.note,'Z formulára ('+day+'):\n'+extra].filter(Boolean).join('\n\n');
+      const extra=[i===0?(man?'Spolu s: '+ps.slice(1).map(x=>x.name).join(', '):'Odpoveď za: '+ps.map(x=>x.name).join(', ')):'Prišiel/a s: '+ps[0].name,personNeeds(pp),...(i===0?common:[])].filter(Boolean).join('\n');
+      if(g){used.add(g.id);if(!hh)hh=g.hh||g.id;p.hh=hh;p.note=[g.note,src+' ('+day+'):\n'+extra].filter(Boolean).join('\n\n');
         await db.collection('guests').doc(g.id).update(p);ids.push(g.id)}
-      else{const doc={name:i===0?r.name:pp.name,stay:'Nie',...p,cat:pp.cat==='kid'?'Dieťa':(cat||'Iné'),group:(i>0&&ids.length&&(D.guests.find(x=>x.id===ids[0])||{}).group)||'',note:'Z formulára:\n'+extra};
+      else{const doc={name:i===0?r.name:pp.name,stay:'Nie',...p,cat:pp.cat==='kid'?'Dieťa':(cat||'Iné'),group:(i>0&&ids.length&&(D.guests.find(x=>x.id===ids[0])||{}).group)||'',...own(i),note:src+':\n'+extra};
         if(hh)doc.hh=hh;const ref=await db.collection('guests').add(doc);used.add(ref.id);if(!hh){hh=ref.id;await db.collection('guests').doc(ref.id).update({hh})}ids.push(ref.id)}}
-    await db.collection('rsvp').doc(id).update({status:'done',guest:ids[0],guests:ids});toast(`Uložené ako ${ids.length} samostatných hostí.`)}catch(e){toast('Uloženie sa nepodarilo.')}}
+    return ids}}
+/* ručné pridanie hosťa: rovnaké otázky ako formulár cez QR kód + vaše označenie */
+function openGuestAdd(){
+  const yn=(id,l)=>`<div class="f"><label for="${id}">${l}</label><select id="${id}"><option value="?">Zatiaľ nevieme</option><option value="yes">Áno</option><option value="no">Nie</option></select></div>`;
+  mod.innerHTML=`<div class="ov" id="ov"><form class="dlg gadd" id="frm" novalidate><h3>Pridať hosťa</h3>
+  <div class="f"><label for="a_name">Meno a priezvisko</label><input id="a_name" autocomplete="off" required></div>
+  <div class="f"><label for="a_tag">Vaše označenie (napr. Otec ženícha)</label><input id="a_tag" list="dl_atag" autocomplete="off"><datalist id="dl_atag">${TAGS.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></div>
+  <div class="f"><label for="a_side">Ku komu patrí</label><select id="a_side"><option value="">Nevyplnené</option><option value="groom">Rodina ženícha</option><option value="bride">Rodina nevesty</option><option value="friends">Kamaráti</option></select></div>
+  <div class="two">${yn('a_party','Príde na svadobnú oslavu?')}${yn('a_church','Zúčastní sa aj sobáša v kostole?')}</div>
+  <div id="a_who"><h4 class="gah">Kto príde</h4><div id="a_ps"></div><button type="button" class="btn ghost" id="a_addp">Pridať ďalšiu osobu</button></div>
+  <div class="f" id="a_staybox"><label for="a_stay">Ubytovanie</label><select id="a_stay"><option value="">Nevyplnené</option><option value="yes">Chce ubytovanie</option><option value="no">Rieši si sám</option></select></div>
+  <div class="f"><label for="a_contact">Kontakt (telefón alebo e-mail)</label><input id="a_contact" autocomplete="off"></div>
+  <p class="gahint">Každá osoba sa uloží ako samostatný hosť, aby ste ich mohli usadiť zvlášť.</p>
+  <div class="acts"><div></div><div><button type="button" class="btn ghost" id="cancel">Zrušiť</button><button class="btn" type="submit" id="a_save">Uložiť</button></div></div><div id="ferr" class="msg" hidden></div></form></div>`;
+  const $=i=>document.getElementById(i),ps=$('a_ps'),close=()=>{mod.innerHTML=''};let uid=0;
+  const fail=m=>{const e=$('ferr');e.hidden=!m;e.textContent=m||'';if(m)e.scrollIntoView({block:'nearest'})};
+  function addP(){if(ps.children.length>=12)return;const i=++uid,d=document.createElement('div');d.className='gap';
+    d.innerHTML=`<div class="gat"><b class="pt"></b><button type="button" class="chip prm">Odstrániť</button></div>
+    <div class="f pnw"><label for="pn${i}">Meno a priezvisko</label><input id="pn${i}" class="pn" autocomplete="off"></div>
+    <div class="two"><div class="f"><label for="pc${i}">Vek</label><select id="pc${i}" class="pc"><option value="adult">Dospelý</option><option value="teen">Dieťa 13 – 18 rokov</option><option value="kid">Dieťa do 12 rokov</option></select></div>
+    <div class="f pagew" hidden><label for="pa${i}">Koľko rokov</label><input id="pa${i}" class="pa" inputmode="numeric" maxlength="2"></div></div>
+    <div class="pneeds" hidden><div class="f cb"><input type="checkbox" id="na${i}" value="menu"><label for="na${i}">Detské menu</label></div><div class="f cb"><input type="checkbox" id="nb${i}" value="chair"><label for="nb${i}">Detská stolička</label></div><div class="f cb"><input type="checkbox" id="nc${i}" value="cot"><label for="nc${i}">Postieľka</label></div></div>
+    <div class="f"><label for="pl${i}">Alergie a intolerancie</label><input id="pl${i}" class="pl" autocomplete="off"></div>`;
+    d.querySelector('.pc').onchange=e=>{const v=e.target.value;d.querySelector('.pagew').hidden=v==='adult';d.querySelector('.pneeds').hidden=v!=='kid'};
+    d.querySelector('.prm').onclick=()=>{d.remove();renum()};ps.appendChild(d);renum();return d}
+  function renum(){const nm=$('a_name').value.trim();[...ps.children].forEach((d,i)=>{d.querySelector('.prm').hidden=i===0;d.querySelector('.pnw').hidden=i===0;
+    d.querySelector('.pt').textContent=i===0?(nm||'Hosť'):(i+1)+'. osoba'});$('a_addp').hidden=ps.children.length>=12}
+  function sync(){const pa=$('a_party').value,ch=$('a_church').value;$('a_who').hidden=pa==='no'&&ch==='no';$('a_staybox').hidden=pa==='no'}
+  $('a_name').oninput=renum;$('a_addp').onclick=()=>{const d=addP();d&&d.querySelector('.pn').focus()};
+  $('a_party').onchange=sync;$('a_church').onchange=sync;addP();sync();
+  $('cancel').onclick=close;$('ov').onclick=e=>{if(e.target.id==='ov')close()};$('a_name').focus();
+  $('frm').onsubmit=async e=>{e.preventDefault();fail('');if(!db)return;
+    const name=$('a_name').value.trim(),party=$('a_party').value,church=$('a_church').value;
+    if(name.length<2){fail('Napíšte meno a priezvisko.');$('a_name').focus();return}
+    const all=[...ps.children];if(all.some((d,i)=>i>0&&!d.querySelector('.pn').value.trim())){fail('Doplňte meno každej pridanej osoby, alebo ju odstráňte.');return}
+    const coming=!(party==='no'&&church==='no');
+    const persons=coming?all.map((d,i)=>{const cat=d.querySelector('.pc').value,age=d.querySelector('.pa').value.trim();return{name:i===0?name:d.querySelector('.pn').value.trim(),cat,kid:cat!=='adult',
+      age:cat!=='adult'&&/^\d{1,2}$/.test(age)?+age:null,needs:cat==='kid'?[...d.querySelectorAll('.pneeds input:checked')].map(x=>x.value):[],allergy:d.querySelector('.pl').value.trim()}}):[{name,cat:'adult',kid:false}];
+    const attend=party==='yes'||church==='yes'?'yes':party==='?'||church==='?'?'?':'no';
+    const r={v:3,name,side:$('a_side').value,party,church,attend,persons,stay:party!=='no'?$('a_stay').value:'',contact:$('a_contact').value.trim(),at:new Date().toISOString().slice(0,16)};
+    const b=$('a_save');b.disabled=true;b.textContent='Ukladám…';
+    try{const ids=await answerToGuests(r,'',{manual:true,tag:$('a_tag').value.trim(),cat:r.side?'':'Iné'});close();toast(ids.length>1?`Pridaných ${ids.length} hostí.`:'Hosť je pridaný.')}
+    catch(x){b.disabled=false;b.textContent='Uložiť';fail('Uloženie zlyhalo: '+(x&&x.code==='not_granted'?'nemáte oprávnenie upravovať.':(x&&x.message)||'skúste znova.'))}};
+}
 /* rozdelenie staršieho záznamu s viacerými osobami na samostatných hostí */
 async function splitGuest(id){const g=D.guests.find(x=>x.id===id);if(!g||!db)return;const n=persons(g);if(n<2)return;
   const m=/Osoby: ([^\n]+)/.exec(g.note||'');let names=m?m[1].split(/;\s*/).map(x=>x.replace(/\s*\(.*$/,'').replace(/:.*$/,'').trim()).filter(Boolean):[];
@@ -1114,7 +1169,7 @@ el.addEventListener('click',e=>{const t=e.target.closest('[data-nkdel],[data-nka
   else if(d.nkreset){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Naozaj vrátiť? Vaše úpravy sa stratia';return}st.items=NK_DEF.map(x=>({...x}));nkSave(st)}});
 el.addEventListener('click',e=>{const t=e.target.closest('[data-edit],[data-add],[data-go],[data-f],[data-set]');if(!t||!db)return;
   if(t.dataset.edit){const[c,i]=t.dataset.edit.split(':');openForm(c,i)}
-  else if(t.dataset.add)openForm(t.dataset.add);
+  else if(t.dataset.add)t.dataset.add==='guests'?openGuestAdd():openForm(t.dataset.add);
   else if(t.dataset.set)openForm('settings');
   else if(t.dataset.go)location.hash=t.dataset.go;
   else if(t.dataset.f){const[k,v]=t.dataset.f.split(':');F[k]=v;render()}});
