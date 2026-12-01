@@ -9,3 +9,5 @@ Svadobná aplikácia (9. 9. 2028). Statická webová aplikácia na Netlify, úda
 - `config.js` – verejná adresa a verejný kľúč Supabase (tajný kľúč sem nikdy nepatrí)
 
 Netlify: bez build príkazu, publish directory je koreň repozitára.
+
+Zverejnenie: Netlify nasadí každú zmenu na vetve main automaticky.
