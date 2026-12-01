@@ -214,6 +214,7 @@ td select{font:inherit;font-size:14px;border:1px solid var(--mist);border-radius
 .pz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 .pz button{font:700 18px Raleway,sans-serif;min-width:44px;height:44px;border-radius:999px;border:1px solid var(--mist);background:var(--card);color:var(--ink);cursor:pointer;padding:0 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pz button.txt{font-size:14px;font-weight:600}
+.pzwh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:88%;text-align:center;padding:12px 18px;border-radius:12px;font:600 16px Raleway,sans-serif;color:#fff;background:rgba(20,26,24,.86);box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .25s;pointer-events:none}.pzwh.show{opacity:1}
 .pzhint{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
 @media(max-width:600px){.pzhint{display:none}}
 #plan{display:block;--floor:light-dark(#ffffff,#1d2422);--wall:light-dark(#d9d4ca,#3a4642);--col:light-dark(#bdb6a9,#0d1110);--tbl:light-dark(#ffffff,#2a3330);--glass:light-dark(#e3edf1,#2b3a40);--chair:light-dark(#b3bab6,#5b6864);--tline:light-dark(#cdd3d0,#4a5753);--grid:light-dark(#f1efea,#232b29);--parq:light-dark(rgba(160,123,79,.10),rgba(160,123,79,.16));--wline:light-dark(#c6c0b4,#4a5753);--wedge:light-dark(#77716a,#8f9a95);--dline:light-dark(#8b857c,#7d8884);--svc:light-dark(#f7f5f1,#222927)}
@@ -952,6 +953,7 @@ function tablePanel(sel){if(!sel)return F.mode==='edit'?'<h3>Vybraný stôl</h3>
     ${ed?`<div class="acts"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-lock="${esc(sel.id)}">${sel.lock?'Odopnúť':'Pripnúť na miesto'}</button><button class="btn ghost" data-rot="1">Otočiť o 90°</button></div><div><button class="btn del" data-tdel="${esc(sel.id)}">${sel.shape==='zone'?'Zmazať prvok':'Zmazať stôl'}</button></div></div>`:''}`}
 function legend(){const used=new Set(D.guests.filter(g=>g.rsvp!=='Nepríde').map(g=>gcol(g)[0]));const l=GC.filter(c=>used.has(c[0]));return l.length?`<div class="legend">${l.map(c=>`<span><i class="gd" style="background:${c[1]}"></i>${esc(c[0])}</span>`).join('')}</div>`:''}
 function modeSeg(){return `<div class="seg" role="group" aria-label="Režim"><button data-mode="seat" class="${F.mode==='seat'?'on':''}" aria-pressed="${F.mode==='seat'}">Usádzanie hostí</button><button data-mode="edit" class="${F.mode==='edit'?'on':''}" aria-pressed="${F.mode==='edit'}">Úprava rozloženia</button></div>`}
+var IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
 function vUsadenie(){
   const ts=D.tables,tables=ts.filter(t=>t.shape!=='zone'),cap=tables.reduce((a,t)=>a+num(t.seats),0);
   const ok=D.guests.filter(g=>g.rsvp!=='Nepríde'),ids=new Set(ts.map(t=>t.id));
@@ -962,8 +964,8 @@ function vUsadenie(){
   const pg=D.guests.find(g=>g.id===F.pick),pt=pg&&D.tables.find(x=>x.id===pg.table),ps=pg?seatOf(pg):null;
   const pick=pg?`<div class="msg" style="margin:0 0 10px">Vybraný hosť: <b>${esc(pg.name||'')}</b>${pt?` (${esc(tname(pt))}${ps!=null?', miesto '+(ps+1):''})`:''}. Ťuknite na miesto alebo stôl. Na obsadenom mieste sa hostia vymenia. <button class="chip" data-pick="">Zrušiť</button></div>`:'';
   const showClr=CL&&clrCfg().show&&(ed||!F.fs);
-  const hint=ed?'Ťahajte stoly a prvky · pripnuté sa nehýbu · koliesko alebo dva prsty: priblíženie':'Stoly sú zamknuté · koliesko alebo dva prsty: priblíženie · hosťa presuniete ťahaním (na tablete ho podržte)';
-  const svg=vb=>`<div class="planwrap"><svg id="plan" class="m-${F.mode}" data-base="${vb}" viewBox="${F.cam||vb}" role="img" aria-label="Pôdorys Stodoly Gréta so stolmi">${hallSvg()}${showClr?clrSvg(CL)[0]:''}${tablesSvg(ts.slice().sort((a,b)=>(a.shape==='zone'?(a.id===F.sel?2:0):1)-(b.shape==='zone'?(b.id===F.sel?2:0):1)))}${showClr?clrSvg(CL)[1]:''}</svg>${F.fs?'':`<div class="pzhint">${hint}</div>`}<div class="pz"><button data-z="out" aria-label="Oddialiť">−</button><button data-z="in" aria-label="Priblížiť">+</button><button class="txt" data-z="fit">Celý pôdorys</button></div></div>`;
+  const zk=(IS_MAC?'⌘':'Ctrl')+' + koliesko alebo dva prsty: priblíženie';const hint=ed?'Ťahajte stoly a prvky · pripnuté sa nehýbu · '+zk:'Stoly sú zamknuté · '+zk+' · hosťa presuniete ťahaním (na tablete ho podržte)';
+  const svg=vb=>`<div class="planwrap"><svg id="plan" class="m-${F.mode}" data-base="${vb}" viewBox="${F.cam||vb}" role="img" aria-label="Pôdorys Stodoly Gréta so stolmi">${hallSvg()}${showClr?clrSvg(CL)[0]:''}${tablesSvg(ts.slice().sort((a,b)=>(a.shape==='zone'?(a.id===F.sel?2:0):1)-(b.shape==='zone'?(b.id===F.sel?2:0):1)))}${showClr?clrSvg(CL)[1]:''}</svg>${F.fs?'':`<div class="pzhint">${hint}</div><div class="pzwh" aria-hidden="true">Na priblíženie podržte ${IS_MAC?'⌘ alebo Ctrl':'Ctrl'} a točte kolieskom, alebo použite + a −</div>`}<div class="pz"><button data-z="out" aria-label="Oddialiť">−</button><button data-z="in" aria-label="Priblížiť">+</button><button class="txt" data-z="fit">Celý pôdorys</button></div></div>`;
   if(F.fs){const n=CL.issues.length;
     const selCard=sel&&!F.drawer?`<button class="fbtn fsel" data-drawer="1"><b>${esc(tname(sel))}</b>${sel.shape==='zone'?'':` · ${occ(sel.id)}/${num(sel.seats)}`}<span>Detail</span></button>`:'';
     return `<div class="fs2${F.drawer?' dr':''}">${svg('-220 -260 3950 1960')}
@@ -1029,7 +1031,13 @@ function setVB(sv,v){const b=baseVB(sv),w=Math.min(b.w*1.6,Math.max(240,v.w)),k=
 function updLabels(sv){const r=sv.getBoundingClientRect(),v=getVB(sv),px=Math.min(r.width/v.w,r.height/v.h);if(!px||!isFinite(px))return;const far=px<0.5,fs=far?Math.max(14,Math.min(24,10.5/px)):Math.max(6,Math.min(17,11/px));sv.style.setProperty('--nf',fs.toFixed(1)+'px');sv.classList.toggle('far',far)}
 addEventListener('resize',()=>{const sv=document.getElementById('plan');if(sv)updLabels(sv)});
 function zoomAt(sv,sx,sy,k){const v=getVB(sv),m=sv.getScreenCTM(),P={x:(sx-m.e)/m.a,y:(sy-m.f)/m.d};setVB(sv,{x:P.x-(P.x-v.x)*k,y:P.y-(P.y-v.y)*k,w:v.w*k,h:v.h*k})}
-el.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closest('#plan');if(!sv)return;e.preventDefault();const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(sv,e.clientX,e.clientY,Math.exp(Math.max(-60,Math.min(60,dy))*(e.ctrlKey?0.01:0.0025)))},{passive:false});
+let wHintT=0;
+function wheelHint(sv){const w=sv.parentNode,h=w&&w.querySelector('.pzwh');if(!h)return;h.classList.add('show');clearTimeout(wHintT);wHintT=setTimeout(()=>h.classList.remove('show'),1400)}
+el.addEventListener('wheel',e=>{const sv=e.target.closest&&e.target.closest('#plan');if(!sv)return;
+  /* Bežné koliesko mimo celej obrazovky stránku len posúva. Priblíženie: Ctrl/⌘ + koliesko alebo štipnutie na touchpade (prehliadač posiela ctrlKey). */
+  if(!F.fs&&!e.ctrlKey&&!e.metaKey){if(Math.abs(e.deltaY)>Math.abs(e.deltaX))wheelHint(sv);return}
+  e.preventDefault();const dy=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*400:e.deltaY;if(!dy)return;
+  const k=Math.abs(dy)>=40?(dy>0?1.2:1/1.2):Math.exp(dy*0.01);zoomAt(sv,e.clientX,e.clientY,k)},{passive:false});
 el.addEventListener('dblclick',e=>{const sv=e.target.closest&&e.target.closest('#plan');if(!sv||e.target.closest('g[data-tid]'))return;zoomAt(sv,e.clientX,e.clientY,1/1.8)});
 el.addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;const sv=document.getElementById('plan');if(!sv)return;
   if(z.dataset.z==='fit'){F.cam=null;sv.setAttribute('viewBox',sv.dataset.base);updLabels(sv);return}const r=sv.getBoundingClientRect();zoomAt(sv,r.left+r.width/2,r.top+r.height/2,z.dataset.z==='in'?1/1.4:1.4)});
