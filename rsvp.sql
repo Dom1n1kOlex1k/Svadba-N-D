@@ -1,5 +1,6 @@
--- Svadba N&D: odpovede hostí cez QR kód (doplnok, spustite raz v Supabase: SQL Editor > New query > vložiť > Run).
--- Hostia nevidia žiadne údaje. Vedia len odoslať jednu odpoveď cez funkciu rsvp_submit,
+-- Svadba N&D: odpovede hostí cez QR kód (verzia 2). Spustite celé v Supabase: SQL Editor > New query > vložiť > Run.
+-- Dá sa spustiť aj opakovane, údaje sa nezmenia.
+-- Hostia nevidia žiadne vaše údaje. Vedia len načítať nastavenie formulára a odoslať odpoveď,
 -- a to iba so správnym kódom z oznámenia. Odpovede sa uložia do aplikácie (zbierka 'rsvp').
 
 -- Overenie kódu z oznámenia (vracia len áno/nie).
@@ -12,34 +13,74 @@ language sql stable security definer set search_path = public as $$
     from public.docs where col = 'settings' and id = 'main'), false);
 $$;
 
+-- Verejné nastavenie formulára (termín, ktoré otázky zobraziť, poznámka). Len so správnym kódom.
+create or replace function public.rsvp_info(p_code text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when public.rsvp_check(p_code)
+    then coalesce((select data->'rsvpCfg' from public.docs where col = 'settings' and id = 'main'), '{}'::jsonb)
+    else null end;
+$$;
+
 -- Odoslanie odpovede hosťa.
 create or replace function public.rsvp_submit(p_code text, p_data jsonb) returns text
 language plpgsql volatile security definer set search_path = public as $$
 declare
-  v_id   text := 'r' || replace(gen_random_uuid()::text, '-', '');
-  v_name text := left(trim(coalesce(p_data->>'name','')), 120);
-  v_ans  text := p_data->>'attend';
-  n      int;
+  v_id      text := 'r' || replace(gen_random_uuid()::text, '-', '');
+  v_name    text := left(trim(coalesce(p_data->>'name','')), 120);
+  v_church  text := case when p_data->>'church' = 'yes' then 'yes' else 'no' end;
+  v_party   text := case when p_data->>'party'  = 'yes' then 'yes' else 'no' end;
+  v_persons jsonb := '[]'::jsonb;
+  v_nights  jsonb := '[]'::jsonb;
+  p         jsonb;
+  v_age     int;
+  n         int;
 begin
   if not public.rsvp_check(p_code) then raise exception 'bad_code' using errcode = 'P0001'; end if;
   if length(v_name) < 2 then raise exception 'bad_name' using errcode = 'P0001'; end if;
-  if v_ans not in ('yes','no') then raise exception 'bad_attend' using errcode = 'P0001'; end if;
-  if pg_column_size(p_data) > 6000 then raise exception 'too_big' using errcode = 'P0001'; end if;
+  if pg_column_size(p_data) > 12000 then raise exception 'too_big' using errcode = 'P0001'; end if;
   -- ochrana proti zahlteniu
   select count(*) into n from public.docs where col = 'rsvp' and updated_at > now() - interval '10 minutes';
   if n >= 40 then raise exception 'busy' using errcode = 'P0001'; end if;
   select count(*) into n from public.docs where col = 'rsvp';
   if n >= 2000 then raise exception 'full' using errcode = 'P0001'; end if;
+
+  if jsonb_typeof(p_data->'persons') = 'array' then
+    for p in select value from jsonb_array_elements(p_data->'persons') limit 15 loop
+      continue when jsonb_typeof(p) <> 'object' or length(trim(coalesce(p->>'name',''))) = 0;
+      v_age := case when coalesce(p->>'age','') ~ '^\d{1,2}$' then (p->>'age')::int end;
+      v_persons := v_persons || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+        'name',    left(trim(p->>'name'), 120),
+        'kid',     coalesce(p->>'kid','') = 'true',
+        'age',     v_age,
+        'diet',    left(coalesce(p->>'diet',''), 60),
+        'allergy', left(coalesce(p->>'allergy',''), 300))));
+    end loop;
+  end if;
+  if jsonb_array_length(v_persons) = 0 and (v_church = 'yes' or v_party = 'yes') then
+    v_persons := jsonb_build_array(jsonb_build_object('name', v_name, 'kid', false));
+  end if;
+  if jsonb_typeof(p_data->'nights') = 'array' then
+    select coalesce(jsonb_agg(x), '[]'::jsonb) into v_nights
+      from (select distinct value #>> '{}' as x from jsonb_array_elements(p_data->'nights')) s
+      where x in ('fri','sat');
+  end if;
+
   insert into public.docs (col, id, data) values ('rsvp', v_id, jsonb_build_object(
+    'v',         2,
     'name',      v_name,
-    'attend',    v_ans,
-    'adults',    least(greatest(coalesce((p_data->>'adults')::int, 1), 0), 20),
-    'kids',      least(greatest(coalesce((p_data->>'kids')::int, 0), 0), 20),
-    'companions',left(coalesce(p_data->>'companions',''), 400),
-    'stay',      case when p_data->>'stay' = 'yes' then 'yes' else 'no' end,
-    'transport', case when p_data->>'transport' = 'yes' then 'yes' else 'no' end,
-    'diet',      left(coalesce(p_data->>'diet',''), 400),
+    'church',    v_church,
+    'party',     v_party,
+    'attend',    case when v_church = 'yes' or v_party = 'yes' then 'yes' else 'no' end,
+    'persons',   v_persons,
+    'adults',    (select count(*) from jsonb_array_elements(v_persons) e where not (e.value->>'kid')::boolean),
+    'kids',      (select count(*) from jsonb_array_elements(v_persons) e where (e.value->>'kid')::boolean),
+    'stay',      case when p_data->>'stay' = 'yes' then 'yes' when p_data->>'stay' = 'no' then 'no' else '' end,
+    'nights',    v_nights,
+    'roommates', left(coalesce(p_data->>'roommates',''), 300),
+    'rideTo',    coalesce(p_data->>'rideTo','') = 'true',
+    'rideHome',  coalesce(p_data->>'rideHome','') = 'true',
     'contact',   left(coalesce(p_data->>'contact',''), 120),
+    'song',      left(coalesce(p_data->>'song',''), 200),
     'message',   left(coalesce(p_data->>'message',''), 1000),
     'at',        to_char(now() at time zone 'Europe/Bratislava', 'YYYY-MM-DD"T"HH24:MI'),
     'status',    'new'));
@@ -47,6 +88,8 @@ begin
 end $$;
 
 revoke all on function public.rsvp_check(text)          from public;
+revoke all on function public.rsvp_info(text)           from public;
 revoke all on function public.rsvp_submit(text, jsonb)  from public;
 grant execute on function public.rsvp_check(text)         to anon, authenticated;
+grant execute on function public.rsvp_info(text)          to anon, authenticated;
 grant execute on function public.rsvp_submit(text, jsonb) to anon, authenticated;

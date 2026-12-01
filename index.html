@@ -263,7 +263,7 @@ select.addk{width:auto;border-radius:999px;padding:7px 14px;font-size:14px}
 .rqi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:10px;display:grid;gap:8px}.rqi .rqt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-start}.rqi .rqt b{font-size:16px}.rqi .rqt .when{margin-left:auto}.rqi .det{font-size:14px;color:var(--mute)}.rqi .det span{display:inline-block;margin-right:12px}
 .rqi .act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rqi select{font:inherit;font-size:14px;border:1px solid var(--mist);border-radius:999px;padding:8px 12px;min-height:44px;background:var(--card);color:var(--ink);max-width:100%}
 .qrw{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:22px;align-items:start}.qrw svg{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}.qrw .code{font:700 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;margin:6px 0 12px}.qrw a{color:var(--ink);word-break:break-all}
-.impbox .qrw{display:grid;margin-top:14px}.impbox .qrw>div{display:block;margin:0}@media (max-width:640px){.qrw{grid-template-columns:1fr}}
+.impbox .qrw{display:grid;margin-top:14px}.rqcfg{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.rqcfg summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.impbox .rqcfg div{display:flex}.rqcfg label{display:block;margin:12px 0 0;font-weight:600;font-size:14px;color:var(--mute)}.rqcfg label input[type=date],.rqcfg label select,.rqcfg label textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:15px;border:1px solid var(--mist);border-radius:8px;padding:10px 12px;min-height:44px;background:var(--card);color:var(--ink)}.rqcfg label.rqc{display:flex;gap:10px;align-items:center;font-weight:500;color:var(--ink);min-height:44px}.rqcfg label.rqc input{width:20px;height:20px}.impbox{max-height:calc(100vh - 32px);overflow:auto}.impbox .qrw>div{display:block;margin:0}@media (max-width:640px){.qrw{grid-template-columns:1fr}}
 .impov{position:fixed;inset:0;z-index:1000;background:rgba(20,24,22,.45);display:flex;align-items:center;justify-content:center;padding:16px}.impbox{background:#fff!important;color:var(--ink)!important;border:2px solid var(--wood)!important;max-width:560px;width:100%;margin:0!important;padding:22px 24px!important;font-size:16px;line-height:1.5;box-shadow:0 10px 40px rgba(0,0,0,.25)}.impbox div{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}.impbox .ierr{color:#a1352b;margin-top:10px}.impbox .iok{color:#3d6b4f;margin-top:10px}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--ink);color:var(--card);padding:12px 20px;border-radius:999px;font:600 15px Raleway,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -445,24 +445,38 @@ const plOs=n=>n===1?'osoba':n>=2&&n<=4?'osoby':'osôb';
 const normName=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w.length>1);
 function guessGuest(r){const a=normName(r.name);if(!a.length)return '';let best='',bs=0;
   for(const g of D.guests){const b=normName(g.name);const hit=a.filter(w=>b.includes(w)).length;const sc=hit/Math.max(a.length,1);if(hit>=Math.min(2,a.length)&&sc>bs){bs=sc;best=g.id}}return best}
+const rsvpPersons=r=>Array.isArray(r.persons)?r.persons.filter(p=>p&&p.name):[];
+const personLine=p=>p.name+(p.kid?` (dieťa${p.age!=null&&p.age!==''?', '+p.age+' r.':''})`:'')+(p.diet&&!/^Iné/.test(p.diet)?': '+p.diet.toLowerCase():'')+(p.allergy?(p.diet&&!/^Iné/.test(p.diet)?', ':': ')+p.allergy:'');
+const NIGHTS={fri:'piatok',sat:'sobota'};
+function rsvpExtra(r){const yes=r.attend==='yes',out=[];
+  if(r.v!==2){if(r.companions)out.push('Sprievod: '+r.companions);if(r.diet)out.push('Strava: '+r.diet)}
+  if(yes&&r.stay==='yes')out.push('Ubytovanie'+(Array.isArray(r.nights)&&r.nights.length?': '+r.nights.map(x=>NIGHTS[x]||x).join(' + '):'')+(r.roommates?' (izba s: '+r.roommates+')':''));
+  else if(yes&&r.stay==='no')out.push('Bez ubytovania');
+  if(r.rideTo||r.rideHome)out.push('Odvoz: '+[r.rideTo&&'tam',r.rideHome&&'domov'].filter(Boolean).join(' aj '));
+  if(r.transport==='yes')out.push('Potrebuje odvoz');
+  if(r.song)out.push('Pesnička: '+r.song);if(r.contact)out.push('Kontakt: '+r.contact);if(r.message)out.push('Odkaz: „'+r.message+'“');return out}
 function rsvpPanel(){
   const nw=D.rsvp.filter(r=>r.status!=='done'&&r.status!=='skip').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   const old=D.rsvp.length-nw.length,code=D.settings.rsvpCode;
   const gopts=D.guests.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk'));
-  const item=r=>{const yes=r.attend==='yes',n=num(r.adults)+num(r.kids),g=guessGuest(r);
-    return `<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b><span class="pill ${yes?'ok':'no'}">${yes?'Príde':'Nepríde'}</span>${yes?`<span class="pill">${n} ${plOs(n)}${num(r.kids)?`, z toho ${num(r.kids)} ${num(r.kids)===1?'dieťa':'deti'}`:''}</span>`:''}<span class="when" style="font-size:13px;color:var(--mute)">${esc(String(r.at||'').replace('T',' '))}</span></div>
-    <div class="det">${[r.companions&&'Sprievod: '+r.companions,r.diet&&'Strava: '+r.diet,yes&&(r.stay==='yes'?'Chce ubytovanie':'Bez ubytovania'),yes&&r.transport==='yes'&&'Potrebuje odvoz',r.contact&&'Kontakt: '+r.contact,r.message&&'Odkaz: „'+r.message+'“'].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  const item=r=>{const yes=r.attend==='yes',ps=rsvpPersons(r),n=ps.length||Math.max(1,num(r.adults)+num(r.kids)),k=ps.filter(p=>p.kid).length||num(r.kids),g=guessGuest(r);
+    const att=r.v===2?`<span class="pill ${r.church==='yes'?'ok':'no'}">Kostol: ${r.church==='yes'?'áno':'nie'}</span><span class="pill ${r.party==='yes'?'ok':'no'}">Hostina: ${r.party==='yes'?'áno':'nie'}</span>`:`<span class="pill ${yes?'ok':'no'}">${yes?'Príde':'Nepríde'}</span>`;
+    return `<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b>${att}${yes?`<span class="pill">${n} ${plOs(n)}${k?`, z toho ${k} ${k===1?'dieťa':'deti'}`:''}</span>`:''}<span class="when" style="font-size:13px;color:var(--mute)">${esc(String(r.at||'').replace('T',' '))}</span></div>
+    ${yes&&ps.length?`<div class="det">${ps.map(p=>`<span>${esc(personLine(p))}</span>`).join('')}</div>`:''}
+    <div class="det">${rsvpExtra(r).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     <div class="act"><select data-rqg="${esc(r.id)}" aria-label="Priradiť k hosťovi"><option value="">Pridať ako nového hosťa</option>${gopts.map(x=>`<option value="${esc(x.id)}"${x.id===g?' selected':''}>Doplniť k: ${esc(x.name)}</option>`).join('')}</select><button class="btn" data-rq="apply" data-id="${esc(r.id)}">Uložiť do zoznamu</button><button class="btn ghost" data-rq="skip" data-id="${esc(r.id)}">Zahodiť</button></div></div>`};
   if(!code&&!D.rsvp.length)return `<div class="rq"><h3>Odpovede hostí cez QR kód</h3><p class="rqs" style="margin:0">Hostia môžu potvrdiť účasť cez QR kód na oznámení. Kliknite na <b>QR kód pre hostí</b> a vytvorte ho.</p></div>`;
   return `<div class="rq"><h3>Odpovede hostí cez QR kód${nw.length?` · ${nw.length} ${nw.length===1?'nová':nw.length<5?'nové':'nových'}`:''}</h3><p class="rqs">${D.settings.rsvpOpen===false?'Formulár je zatvorený, hostia teraz nemôžu odpovedať. ':''}${nw.length?'Skontrolujte priradenie a uložte do zoznamu hostí.':'Žiadne nové odpovede.'}${old?` Spracované: ${old}. <button class="chip" data-rq="old">${F.rqOld?'Skryť':'Zobraziť'}</button>`:''}</p>
   ${nw.map(item).join('')}${F.rqOld?D.rsvp.filter(r=>r.status==='done'||r.status==='skip').sort((a,b)=>String(b.at).localeCompare(String(a.at))).map(r=>`<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b><span class="pill">${r.status==='skip'?'Zahodené':'Uložené'}</span><span class="pill ${r.attend==='yes'?'ok':'no'}">${r.attend==='yes'?'Príde':'Nepríde'}</span><button class="chip" data-rq="undo" data-id="${esc(r.id)}">Vrátiť medzi nové</button></div></div>`).join(''):''}</div>`}
 async function rsvpApply(id){const r=D.rsvp.find(x=>x.id===id);if(!r||!db)return;const sel=el.querySelector(`[data-rqg="${CSS.escape(id)}"]`),gid=sel?sel.value:'';
-  const yes=r.attend==='yes',n=Math.max(1,num(r.adults)+num(r.kids));
-  const extra=[r.companions&&'Sprievod: '+r.companions,yes&&r.transport==='yes'&&'Potrebuje odvoz',r.contact&&'Kontakt: '+r.contact,r.message&&'Odkaz: '+r.message].filter(Boolean).join('\n');
-  const p={rsvp:yes?'Príde':'Nepríde'};if(yes){p.count=n;p.kids=num(r.kids);p.stay=r.stay==='yes'?'Áno':'Nie'}if(r.diet)p.diet=r.diet;
+  const yes=r.attend==='yes',ps=rsvpPersons(r),n=Math.max(1,ps.length||num(r.adults)+num(r.kids)),kids=ps.length?ps.filter(p=>p.kid).length:num(r.kids);
+  const diets=ps.filter(p=>p.diet||p.allergy).map(personLine).join('; ');
+  const extra=[yes&&ps.length>1&&'Osoby: '+ps.map(p=>p.name).join(', '),r.v===2&&'Kostol: '+(r.church==='yes'?'áno':'nie')+', hostina: '+(r.party==='yes'?'áno':'nie'),...rsvpExtra(r).filter(x=>!/^Strava:/.test(x))].filter(Boolean).join('\n');
+  const p={rsvp:yes?'Príde':'Nepríde'};if(yes){p.count=n;p.kids=kids;if(r.stay)p.stay=r.stay==='yes'?'Áno':'Nie'}
+  const diet=diets||r.diet;if(diet)p.diet=diet;
   try{let target=gid;
     if(gid){const g=D.guests.find(x=>x.id===gid);if(extra)p.note=[g&&g.note,'Z formulára ('+String(r.at||'').slice(0,10)+'):\n'+extra].filter(Boolean).join('\n\n');await db.collection('guests').doc(gid).update(p)}
-    else{const ref=await db.collection('guests').add({name:r.name,count:yes?n:1,kids:yes?num(r.kids):0,stay:'Nie',...p,cat:'Iné',note:extra?'Z formulára:\n'+extra:''});target=ref.id}
+    else{const ref=await db.collection('guests').add({name:r.name,count:1,kids:0,stay:'Nie',...p,cat:'Iné',note:extra?'Z formulára:\n'+extra:''});target=ref.id}
     await db.collection('rsvp').doc(id).update({status:'done',guest:target});toast(gid?'Údaje hosťa sú doplnené.':'Hosť je pridaný do zoznamu.')}catch(e){toast('Uloženie sa nepodarilo.')}}
 let QRIMG='';
 async function qrLogo(){if(QRIMG)return QRIMG;try{const b=await (await fetch('icons/icon-512.png')).blob();QRIMG=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})}catch(e){QRIMG=''}if(F.qr)render();return QRIMG}
@@ -471,10 +485,20 @@ function qrSvg(url,logo){if(!window.qrcode)return '';const q=qrcode(0,'H');q.add
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
   const L=Math.round(n*.26)|1,o=(S-L)/2;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" shape-rendering="crispEdges" role="img" aria-label="QR kód na potvrdenie účasti"><rect width="${S}" height="${S}" fill="#fff"/><path d="${d}" fill="#1a1e1d"/>${logo?`<rect x="${o-.6}" y="${o-.6}" width="${L+1.2}" height="${L+1.2}" rx="1.2" fill="#fff"/><image href="${logo}" x="${o}" y="${o}" width="${L}" height="${L}" preserveAspectRatio="xMidYMid meet"/>`:''}</svg>`}
+function cfgForm(){const c=D.settings.rsvpCfg||{},on=(k)=>c[k]!==false;
+  return `<details class="rqcfg"${F.rqCfg?' open':''}><summary data-rq="cfgtoggle">Nastavenie formulára</summary>
+  <p class="rqs">Čo ešte neviete, nechajte prázdne. Formulár potom nič nesľubuje a doplníte to neskôr. Zmeny sa prejavia hneď, QR kód ostáva rovnaký.</p>
+  <label>Odpovedať do<input type="date" id="cf_deadline" value="${esc(c.deadline||'')}"></label>
+  <label>Sprievod (plus one)<select id="cf_plus"><option value=""${!c.plusOne?' selected':''}>Ešte nevieme, nič nepísať</option><option value="yes"${c.plusOne==='yes'?' selected':''}>Hostia môžu priviesť sprievod</option><option value="no"${c.plusOne==='no'?' selected':''}>Len osoby z oznámenia</option></select></label>
+  <label class="rqc"><input type="checkbox" id="cf_stay"${on('stay')?' checked':''}> Pýtať sa na ubytovanie (noci, s kým na izbe)</label>
+  <label class="rqc"><input type="checkbox" id="cf_ride"${on('ride')?' checked':''}> Pýtať sa na záujem o odvoz (tam a domov)</label>
+  <label class="rqc"><input type="checkbox" id="cf_song"${on('song')?' checked':''}> Pýtať sa na pesničku na parket</label>
+  <label>Poznámka pre hostí <span style="font-weight:400">(napr. ubytovanie, parkovanie, dress code; prázdne = nezobrazí sa)</span><textarea id="cf_note" rows="3">${esc(c.note||'')}</textarea></label>
+  <div><button class="btn" data-rq="cfgsave">Uložiť nastavenie</button><a class="btn ghost" href="${esc(rsvpUrl())}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Pozrieť formulár</a></div></details>`}
 function qrBox(){const code=D.settings.rsvpCode,open=D.settings.rsvpOpen!==false;
   if(!QRIMG)qrLogo();
   const body=!code?`<p>Vytvorte kód. Hostia ho budú mať v QR kóde aj napísaný pod ním, ak by QR nefungoval.</p><div><button class="btn" data-rq="newcode">Vytvoriť QR kód</button><button class="btn ghost" data-rq="qrclose">Zavrieť</button></div>`:
-  `<div class="qrw"><div id="qrsvg">${qrSvg(rsvpUrl(),QRIMG)}</div><div><p style="margin:0">Kód pod QR kódom</p><div class="code">${esc(code)}</div><p style="margin:0 0 6px">Odkaz formulára:<br><a href="${esc(rsvpUrl())}" target="_blank" rel="noopener">${esc(rsvpUrl().replace(/^https?:\/\//,''))}</a></p><p style="margin:10px 0 0">Formulár je <b>${open?'otvorený':'zatvorený'}</b>.</p></div></div>
+  `<div class="qrw"><div id="qrsvg">${qrSvg(rsvpUrl(),QRIMG)}</div><div><p style="margin:0">Kód pod QR kódom</p><div class="code">${esc(code)}</div><p style="margin:0 0 6px">Odkaz formulára:<br><a href="${esc(rsvpUrl())}" target="_blank" rel="noopener">${esc(rsvpUrl().replace(/^https?:\/\//,''))}</a></p><p style="margin:10px 0 0">Formulár je <b>${open?'otvorený':'zatvorený'}</b>.</p></div></div>${cfgForm()}
   <div><button class="btn" data-rq="png">Stiahnuť PNG na tlač</button><button class="btn ghost" data-rq="svg">Stiahnuť SVG</button><button class="btn ghost" data-rq="copy">Kopírovať odkaz</button><button class="btn ghost" data-rq="toggle">${open?'Zatvoriť formulár':'Otvoriť formulár'}</button><button class="btn ghost" data-rq="${F.rqNew?'newcode':'asknew'}">${F.rqNew?'Áno, vytvoriť nový kód':'Nový kód'}</button><button class="btn ghost" data-rq="qrclose">Zavrieť</button></div>${F.rqNew?'<p class="ierr">Nový kód zruší starý: QR kódy, ktoré sú už vytlačené, prestanú fungovať.</p>':''}`;
   return `<div class="impov"><div class="msg impbox" role="dialog" aria-modal="true" style="max-width:720px"><b>QR kód na oznámenia</b>${body}</div></div>`}
 function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
@@ -492,6 +516,10 @@ el.addEventListener('click',async e=>{const t=e.target.closest('[data-rq]');if(!
   if(a==='png'){qrPng().catch(()=>toast('PNG sa nepodarilo vytvoriť.'));return}
   if(a==='copy'){try{await navigator.clipboard.writeText(rsvpUrl());toast('Odkaz je skopírovaný.')}catch(x){toast(rsvpUrl())}return}
   if(a==='old'){F.rqOld=!F.rqOld;render();return}
+  if(a==='cfgtoggle'){e.preventDefault();F.rqCfg=!F.rqCfg;render();return}
+  if(a==='cfgsave'){const v=id=>{const x=document.getElementById(id);return x.type==='checkbox'?x.checked:x.value.trim()};
+    const cfg={deadline:v('cf_deadline'),plusOne:v('cf_plus'),stay:v('cf_stay'),ride:v('cf_ride'),song:v('cf_song'),note:v('cf_note').slice(0,800)};
+    try{await db.doc('settings/main').update({rsvpCfg:cfg});toast('Nastavenie formulára je uložené.')}catch(x){toast('Nastavenie sa nepodarilo uložiť.')}render();return}
   if(a==='apply'){t.disabled=true;await rsvpApply(id);return}
   if(a==='skip'){db.collection('rsvp').doc(id).update({status:'skip'}).catch(()=>toast('Nepodarilo sa uložiť.'));return}
   if(a==='undo'){db.collection('rsvp').doc(id).update({status:'new'}).catch(()=>{});return}});

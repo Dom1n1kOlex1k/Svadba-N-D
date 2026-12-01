@@ -11,33 +11,50 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,600&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light only;--ink:#1a1e1d;--mute:#465952;--sage:#5b7169;--line:#e3dfd8;--soft:#f7f6f3;--wood:#69513f;--err:#a1352b}
+:root{color-scheme:light only;--ink:#1a1e1d;--mute:#465952;--line:#e3dfd8;--soft:#f7f6f3;--wood:#69513f;--err:#a1352b;--field:#cfcac1}
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Raleway,system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:32px 18px 60px}
-.top{text-align:center;margin-bottom:26px}
-.top img{width:128px;height:128px;object-fit:contain}
-h1{font:400 clamp(30px,8vw,40px)/1.1 'Bodoni Moda',Georgia,serif;letter-spacing:.06em;text-transform:uppercase;margin:10px 0 6px}
+main{max-width:580px;margin:0 auto;padding:32px 16px 60px}
+.top{text-align:center;margin-bottom:22px}
+.top img{width:120px;height:120px;object-fit:contain}
+h1{font:400 clamp(28px,8vw,40px)/1.1 'Bodoni Moda',Georgia,serif;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 6px}
+h2{font:600 19px/1.3 Raleway,system-ui,sans-serif;margin:0 0 4px}
 .sub{color:var(--mute);margin:0}
-.lead{margin:20px 0 0;color:var(--ink)}
-form{display:grid;gap:18px;margin-top:8px}
-fieldset{border:0;margin:0;padding:0;display:grid;gap:18px}
+.lead{margin:18px 0 0}
+.deadline{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;background:var(--soft);color:var(--mute);font-weight:600;font-size:15px}
+.note{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--soft);text-align:left;white-space:pre-line}
+form{display:grid;gap:26px;margin-top:6px}
+section{display:grid;gap:16px}
+section+section{border-top:1px solid var(--line);padding-top:24px}
 label,.lbl{font-weight:600;color:var(--mute);font-size:15px;display:block;margin-bottom:6px}
-input[type=text],input[type=number],input[type=tel],textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #cfcac1;border-radius:10px;padding:12px 14px;min-height:48px}
+.opt{font-weight:500;color:#7a8a84}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--field);border-radius:10px;padding:12px 14px;min-height:48px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 textarea{min-height:90px;resize:vertical}
-input:focus,textarea:focus{outline:2px solid var(--wood);outline-offset:1px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--wood);outline-offset:1px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;border:1px solid #cfcac1;border-radius:999px;color:var(--ink);font-weight:500;cursor:pointer;padding:8px 12px}
+.seg input,.chk input{position:absolute;opacity:0;pointer-events:none}
+.seg label{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;border:1px solid var(--field);border-radius:999px;color:var(--ink);font-weight:500;cursor:pointer;padding:8px 12px}
 .seg input:checked+label{background:var(--ink);border-color:var(--ink);color:#fff}
-.seg input:focus-visible+label{outline:2px solid var(--wood);outline-offset:2px}
+.seg input:focus-visible+label,.chk input:focus-visible+label{outline:2px solid var(--wood);outline-offset:2px}
+.chk{display:grid;gap:10px}
+.chk label{margin:0;display:flex;align-items:center;gap:12px;min-height:52px;border:1px solid var(--field);border-radius:12px;color:var(--ink);font-weight:500;cursor:pointer;padding:10px 14px}
+.chk label::before{content:"";flex:none;width:22px;height:22px;border:1.5px solid var(--mute);border-radius:6px;background:#fff center/14px no-repeat}
+.chk input:checked+label{border-color:var(--ink);background:var(--soft)}
+.chk input:checked+label::before{background-color:var(--ink);border-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E")}
+.person{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;background:#fff}
+.person .ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.person .ph b{font-size:16px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.kidrow{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:end}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 button{font:600 17px Raleway,system-ui,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:999px;min-height:54px;padding:0 24px;cursor:pointer;width:100%}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--field)}
+button.link{background:none;color:var(--err);width:auto;min-height:44px;padding:0 4px;font-size:15px;text-decoration:underline}
 button:disabled{opacity:.6}
 .err{color:var(--err);font-weight:600;margin:0}
-.done{text-align:center;padding:30px 10px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.done{text-align:center;padding:30px 14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
 .done h2{font:400 28px 'Bodoni Moda',Georgia,serif;margin:0 0 10px}
 [hidden]{display:none!important}
 </style>
@@ -47,63 +64,100 @@ button:disabled{opacity:.6}
   <div class="top">
     <img src="icons/icon-512.png" alt="Monogram N a D">
     <h1>Nikoletka &amp; Dominik</h1>
-    <p class="sub">9. septembra 2028 · Liptov</p>
-    <p class="lead">Budeme radi, ak nám dáte vedieť, či s nami oslávite náš deň. Vyplnenie zaberie minútu.</p>
+    <p class="sub">sobota 9. septembra 2028</p>
+    <p class="lead">Budeme radi, ak nám dáte vedieť, či s nami oslávite náš deň. Vyplnenie zaberie pár minút.</p>
+    <div id="deadline" class="deadline" hidden></div>
+    <div id="cfgnote" class="note" hidden></div>
   </div>
 
   <form id="f" novalidate>
-    <div id="codebox" hidden>
-      <label for="code">Kód z oznámenia</label>
-      <input id="code" type="text" autocomplete="off" autocapitalize="characters" maxlength="12">
-      <p class="hint">Nájdete ho na oznámení pod QR kódom.</p>
-    </div>
-    <div>
-      <label for="name">Meno a priezvisko</label>
-      <input id="name" type="text" autocomplete="name" maxlength="120" required>
-    </div>
-    <div>
-      <span class="lbl" id="attl">Prídete?</span>
-      <div class="seg" role="radiogroup" aria-labelledby="attl">
-        <input type="radio" name="attend" id="a1" value="yes"><label for="a1">Áno, prídeme</label>
-        <input type="radio" name="attend" id="a0" value="no"><label for="a0">Žiaľ, nemôžeme</label>
+    <section id="codebox" hidden>
+      <div>
+        <label for="code">Kód z oznámenia</label>
+        <input id="code" type="text" autocomplete="off" autocapitalize="characters" maxlength="12">
+        <p class="hint">Nájdete ho na oznámení pod QR kódom.</p>
       </div>
-    </div>
-    <fieldset id="more" hidden>
-      <div class="row2">
-        <div><label for="adults">Počet dospelých</label><input id="adults" type="number" inputmode="numeric" min="0" max="20" value="1"></div>
-        <div><label for="kids">Počet detí</label><input id="kids" type="number" inputmode="numeric" min="0" max="20" value="0"></div>
+    </section>
+
+    <section>
+      <div>
+        <label for="name">Vaše meno a priezvisko</label>
+        <input id="name" type="text" autocomplete="name" maxlength="120" required>
       </div>
       <div>
-        <label for="companions">Mená sprievodu (partner, deti a vek detí)</label>
-        <input id="companions" type="text" maxlength="400">
+        <span class="lbl" id="chl">Prídete na sobáš v kostole?</span>
+        <div class="seg" role="radiogroup" aria-labelledby="chl">
+          <input type="radio" name="church" id="c1" value="yes"><label for="c1">Áno</label>
+          <input type="radio" name="church" id="c0" value="no"><label for="c0">Nie</label>
+        </div>
       </div>
       <div>
-        <label for="diet">Strava, alergie, intolerancie</label>
-        <input id="diet" type="text" maxlength="400" placeholder="napr. bezlepková, vegetarián, alergia na orechy">
+        <span class="lbl" id="pal">Prídete na svadobnú hostinu?</span>
+        <div class="seg" role="radiogroup" aria-labelledby="pal">
+          <input type="radio" name="party" id="p1" value="yes"><label for="p1">Áno</label>
+          <input type="radio" name="party" id="p0" value="no"><label for="p0">Nie</label>
+        </div>
       </div>
+    </section>
+
+    <section id="whobox" hidden>
       <div>
-        <span class="lbl" id="stl">Chcete ubytovanie v rezorte?</span>
+        <h2>Kto príde</h2>
+        <p class="hint" id="plushint">Napíšte, prosím, každého zvlášť, aj seba a deti.</p>
+      </div>
+      <div id="persons" style="display:grid;gap:14px"></div>
+      <button type="button" class="ghost" id="addp">+ Pridať ďalšiu osobu</button>
+    </section>
+
+    <section id="staybox" hidden>
+      <div>
+        <span class="lbl" id="stl">Mali by ste záujem o ubytovanie v rezorte?</span>
         <div class="seg" role="radiogroup" aria-labelledby="stl">
           <input type="radio" name="stay" id="s1" value="yes"><label for="s1">Áno</label>
-          <input type="radio" name="stay" id="s0" value="no" checked><label for="s0">Nie</label>
+          <input type="radio" name="stay" id="s0" value="no"><label for="s0">Nie</label>
         </div>
+      </div>
+      <div id="staymore" hidden style="display:grid;gap:16px">
+        <div>
+          <span class="lbl">Ktoré noci?</span>
+          <div class="chk">
+            <input type="checkbox" id="nfri" value="fri"><label for="nfri">Piatok 8. → sobota 9. 9.</label>
+            <input type="checkbox" id="nsat" value="sat"><label for="nsat">Sobota 9. → nedeľa 10. 9.</label>
+          </div>
+        </div>
+        <div>
+          <label for="roommates">S kým by ste chceli byť na izbe? <span class="opt">(nepovinné)</span></label>
+          <input id="roommates" type="text" maxlength="300">
+        </div>
+      </div>
+    </section>
+
+    <section id="ridebox" hidden>
+      <div>
+        <span class="lbl">Mali by ste záujem o odvoz? <span class="opt">(zisťujeme záujem)</span></span>
+        <div class="chk">
+          <input type="checkbox" id="rto"><label for="rto">Na sobáš a na hostinu</label>
+          <input type="checkbox" id="rhome"><label for="rhome">Z hostiny domov</label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div id="songbox">
+        <label for="song">Pesnička, pri ktorej nebudete obsedieť <span class="opt">(nepovinné)</span></label>
+        <input id="song" type="text" maxlength="200" placeholder="interpret a názov">
       </div>
       <div>
-        <span class="lbl" id="trl">Potrebujete odvoz?</span>
-        <div class="seg" role="radiogroup" aria-labelledby="trl">
-          <input type="radio" name="transport" id="t1" value="yes"><label for="t1">Áno</label>
-          <input type="radio" name="transport" id="t0" value="no" checked><label for="t0">Nie</label>
-        </div>
+        <label for="contact">Telefón alebo e-mail <span class="opt">(nepovinné)</span></label>
+        <input id="contact" type="text" autocomplete="tel" maxlength="120">
+        <p class="hint">Len aby sme vám vedeli dať vedieť, ak sa niečo zmení.</p>
       </div>
-    </fieldset>
-    <div>
-      <label for="contact">Telefón alebo e-mail (nepovinné)</label>
-      <input id="contact" type="text" autocomplete="tel" maxlength="120">
-    </div>
-    <div>
-      <label for="message">Odkaz pre nás (nepovinné)</label>
-      <textarea id="message" maxlength="1000"></textarea>
-    </div>
+      <div>
+        <label for="message">Odkaz pre nás <span class="opt">(nepovinné)</span></label>
+        <textarea id="message" maxlength="1000"></textarea>
+      </div>
+    </section>
+
     <div class="hp" aria-hidden="true"><label for="web">Web</label><input id="web" type="text" tabindex="-1" autocomplete="off"></div>
     <p class="err" id="err" role="alert" hidden></p>
     <button type="submit" id="send">Odoslať odpoveď</button>
@@ -115,6 +169,26 @@ button:disabled{opacity:.6}
     <p class="hint">Ak potrebujete niečo zmeniť, pokojne formulár vyplňte znova alebo nám napíšte.</p>
   </div>
 </main>
+<template id="ptpl">
+  <div class="person">
+    <div class="ph"><b class="pt"></b><button type="button" class="link prm">Odstrániť</button></div>
+    <div><label class="pnl">Meno a priezvisko</label><input class="pn" type="text" maxlength="120"></div>
+    <div class="kidrow">
+      <div class="chk"><input type="checkbox" class="pk"><label class="pkl">Dieťa</label></div>
+      <div class="pagew" hidden><label class="pal">Vek</label><input class="pa" type="number" inputmode="numeric" min="0" max="17"></div>
+    </div>
+    <div><label class="pdl">Strava</label>
+      <select class="pd">
+        <option value="">Bez obmedzení</option>
+        <option>Vegetariánska</option>
+        <option>Vegánska</option>
+        <option>Bezlepková</option>
+        <option>Bezlaktózová</option>
+        <option>Iné (napíšem nižšie)</option>
+      </select></div>
+    <div><label class="pall">Alergie alebo iné obmedzenia <span class="opt">(nepovinné)</span></label><input class="pal2" type="text" maxlength="300" placeholder="napr. orechy, morské plody"></div>
+  </div>
+</template>
 <script src="config.js"></script>
 <script src="rsvp.js"></script>
 </body>
