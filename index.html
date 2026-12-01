@@ -214,6 +214,17 @@ td select{font:inherit;font-size:14px;border:1px solid var(--mist);border-radius
 .pz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
 .pz button{font:700 18px Raleway,sans-serif;min-width:44px;height:44px;border-radius:999px;border:1px solid var(--mist);background:var(--card);color:var(--ink);cursor:pointer;padding:0 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pz button.txt{font-size:14px;font-weight:600}
+:root{--hit:#d9822b}
+#plan.srch .st:not(.hit){opacity:.35}#plan.srch .nm:not(.hit){opacity:.35}
+#plan .st.hit rect:first-child{stroke:var(--hit);stroke-width:7}#plan .nm.hit{fill:var(--hit);font-weight:700}
+#plan.far .nm.hit.nf{display:inline}#plan.far .nm.hit.ns{display:none}
+.found{display:grid;gap:6px;margin:0 0 12px}.found .row2{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.found .row2 span{min-width:0}.found small{color:var(--mute);display:block;font-size:13px}
+.gtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.gtools select{width:auto;font-size:15px}
+.hhc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--card)}.hhc .hhh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:14px;color:var(--mute)}
+.prow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}.prow b{margin-right:4px}
+#psheet{display:none}
+@media print{body.psh>*:not(#psheet){display:none!important}body.psh #psheet{display:block}}
 .pzwh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:88%;text-align:center;padding:12px 18px;border-radius:12px;font:600 16px Raleway,sans-serif;color:#fff;background:rgba(20,26,24,.86);box-shadow:0 4px 16px rgba(0,0,0,.2);opacity:0;transition:opacity .25s;pointer-events:none}.pzwh.show{opacity:1}
 .pzhint{position:absolute;left:12px;bottom:12px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--card) 85%,transparent);padding:4px 8px;border-radius:6px;pointer-events:none}
 @media(max-width:600px){.pzhint{display:none}}
@@ -348,7 +359,7 @@ function localDb(seed){const KEY='svadba-local-v1';let st;try{st=JSON.parse(loca
   const emit=c=>{save();L.forEach(l=>{if(l.c===c)setTimeout(()=>l.cb(l.id?snapD(c,l.id):snapC(c)),0)})};
   const docRef=(c,id)=>({id,set:async d=>{col(c)[id]=JSON.parse(JSON.stringify(d));emit(c)},update:async d=>{col(c)[id]={...(col(c)[id]||{}),...JSON.parse(JSON.stringify(d))};emit(c)},delete:async()=>{delete col(c)[id];emit(c)},get:async()=>snapD(c,id),onSnapshot:cb=>{const l={c,id,cb};L.push(l);setTimeout(()=>cb(snapD(c,id)),0);return()=>L.splice(L.indexOf(l),1)}});
   return{collection:c=>({doc:id=>docRef(c,id||Math.random().toString(36).slice(2,12)),add:async d=>{const id=Math.random().toString(36).slice(2,12);await docRef(c,id).set(d);return{id}},onSnapshot:cb=>{const l={c,cb};L.push(l);setTimeout(()=>cb(snapC(c)),0);return()=>L.splice(L.indexOf(l),1)}}),doc:p=>{const[c,id]=p.split('/');return docRef(c,id)}}}
-const F={cam:null,task:'open',owner:'',vstat:'',gq:'',gside:'',sel:'',pick:'',kind:'',tcat:'',fs:false,sq:'',mode:'seat',drawer:false,imp:null,impName:''};
+const F={cam:null,task:'open',owner:'',vstat:'',gq:'',gside:'',sel:'',pick:'',kind:'',tcat:'',fs:false,sq:'',scat:'',gview:'',mode:'seat',drawer:false,imp:null,impName:''};
 
 /* ---------- time band ---------- */
 const svg=document.getElementById('tl'),fig=document.getElementById('fig');
@@ -896,15 +907,15 @@ function tableSvg(t){const{w,h}=dims(t),sel=F.sel===t.id,n=num(t.seats),z=t.shap
   const body=z?zoneSvg(t,w,h,sel,sw):t.shape==='round'?`<circle class="tb" r="${w/2}" fill="var(--tbl)" stroke="${stroke}" stroke-width="${sw}"/><circle r="${w/2-12}" fill="none" stroke="var(--line)" stroke-width="2"/>`:`<rect class="tb" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="8" fill="var(--tbl)" stroke="${stroke}" stroke-width="${sw}"/><rect x="${-w/2+10}" y="${-h/2+10}" width="${Math.max(0,w-20)}" height="${Math.max(0,h-20)}" rx="4" fill="none" stroke="var(--line)" stroke-width="2"/>`;
   let chairs='',labels='';
   pos.forEach(([x,y,a],i)=>{const X=x*cs-y*sn,Y=x*sn+y*cs,A=a+R,deg=A*180/Math.PI,c0=L.arr[i],g=c0&&c0.g,c=g?gcol(g):null;
-    chairs+=`<g class="st" data-seat="${esc(t.id)}:${i}"${g?` data-gid="${esc(g.id)}"`:''} transform="translate(${X.toFixed(1)},${Y.toFixed(1)})"><g transform="rotate(${(deg-90).toFixed(1)})"><rect x="-23" y="-19" width="46" height="38" rx="10" fill="${c?c[1]:'var(--card)'}" stroke="${c?'color-mix(in srgb,'+c[1]+' 75%,#000)':'var(--chair)'}" stroke-width="2.5"/><rect x="-20" y="12" width="40" height="9" rx="4.5" fill="${c?'color-mix(in srgb,'+c[1]+' 70%,#000)':'var(--chair)'}"/></g><text class="sn" text-anchor="middle" dominant-baseline="central" y="-2"${c?` style="fill:${c[2]}"`:''}>${i+1}</text><title>Miesto ${i+1}${g?': '+esc(g.name)+(c0.part?' (doprovod)':'')+(g.tag?' · '+esc(g.tag):'')+(g.role?' · '+esc(g.role):'')+' · '+esc(c[0]):' · voľné'}</title></g>`;
+    chairs+=`<g class="st${g&&HITS&&HITS.has(g.id)?' hit':''}" data-seat="${esc(t.id)}:${i}"${g?` data-gid="${esc(g.id)}"`:''} transform="translate(${X.toFixed(1)},${Y.toFixed(1)})"><g transform="rotate(${(deg-90).toFixed(1)})"><rect x="-23" y="-19" width="46" height="38" rx="10" fill="${c?c[1]:'var(--card)'}" stroke="${c?'color-mix(in srgb,'+c[1]+' 75%,#000)':'var(--chair)'}" stroke-width="2.5"/><rect x="-20" y="12" width="40" height="9" rx="4.5" fill="${c?'color-mix(in srgb,'+c[1]+' 70%,#000)':'var(--chair)'}"/></g><text class="sn" text-anchor="middle" dominant-baseline="central" y="-2"${c?` style="fill:${c[2]}"`:''}>${i+1}</text><title>Miesto ${i+1}${g?': '+esc(g.name)+(c0.part?' (doprovod)':'')+(g.tag?' · '+esc(g.tag):'')+(g.role?' · '+esc(g.role):'')+' · '+esc(c[0]):' · voľné'}</title></g>`;
     if(g){const rt=Math.cos(A)>=-0.01,lx=X+Math.cos(A)*34,ly=Y+Math.sin(A)*34,an=rt?'start':'end',td=rt?deg:deg+180,cmp=c0.part?' cmp':'';
-      labels+=`<g transform="translate(${lx.toFixed(1)},${ly.toFixed(1)}) rotate(${td.toFixed(1)})"><text class="nm nf${cmp}" text-anchor="${an}" dominant-baseline="central">${c0.part?'+ doprovod':esc(g.name)}</text><text class="nm ns${cmp}" text-anchor="${an}" dominant-baseline="central">${c0.part?'+1':esc(shortName(g.name))}</text></g>`}});
+      const hc=HITS&&HITS.has(g.id)?' hit':'';labels+=`<g transform="translate(${lx.toFixed(1)},${ly.toFixed(1)}) rotate(${td.toFixed(1)})"><text class="nm nf${cmp}${hc}" text-anchor="${an}" dominant-baseline="central">${c0.part?'+ doprovod':esc(g.name)}</text><text class="nm ns${cmp}${hc}" text-anchor="${an}" dominant-baseline="central">${c0.part?'+1':esc(shortName(g.name))}</text></g>`}});
   const nm=tname(t),avail=rot%180?h:w,fs=Math.round(Math.min(44,Math.max(16,avail*1.75/Math.max(4,nm.length))));
   const lbl=z?`<text class="zl" text-anchor="middle" dominant-baseline="middle" style="font-size:${fs}px;fill:${zkind(t)==='dj'?'#fff':'var(--ink)'}">${esc(nm)}</text>`:`<text class="tn" text-anchor="middle" dominant-baseline="${t.shape==='round'?'auto':'middle'}" y="${t.shape==='round'?-4:0}"${t.shape==='round'?'':` style="font-size:34px" transform="rotate(${((rot+90)%180)-90})"`}>${esc(nm)}</text>${t.shape==='round'?`<text class="to" text-anchor="middle" y="34" ${over?'style="fill:var(--warn)"':''}>${o}/${n}</text>`:''}`;
   LBL.push(labels?`<g data-lt="${esc(t.id)}" class="lt${sel?' on':''}" transform="translate(${num(t.x)},${num(t.y)})">${labels}</g>`:'');
   const lk=F.mode==='edit'&&t.lock?(()=>{const bw=rot%180?h:w,bh=rot%180?w:h;return`<g transform="translate(${(bw/2-6).toFixed(1)},${(-bh/2+6).toFixed(1)})" pointer-events="none"><circle r="28" fill="var(--ink)" stroke="var(--card)" stroke-width="5"/><rect x="-11" y="-3" width="22" height="16" rx="3" fill="var(--card)"/><path d="M-6.5 -3v-5a6.5 6.5 0 0 1 13 0v5" fill="none" stroke="var(--card)" stroke-width="3.5"/></g>`})():'';
   return `<g data-tid="${esc(t.id)}" class="tg${sel?' on':''}${F.mode==='edit'&&!t.lock?' mv':''}" transform="translate(${num(t.x)},${num(t.y)})"><title>${esc(nm)}${n&&!z?` · ${o}/${n} miest`:''}${t.lock?' · pripnutý':''}</title><g transform="rotate(${rot})">${body}</g>${chairs}${lbl}${lk}</g>`}
-let LBL=[],CL=null;
+let LBL=[],CL=null,HITS=null;
 /* ---------- odstupy ---------- */
 const clrCfg=()=>{const st=D.settings||{};return{c:st.clrChair!=null?num(st.clrChair):55,a:st.clrAisle!=null?num(st.clrAisle):60,show:st.clrShow!==false}};
 function fp(t,c){const{w,h}=dims(t),x=num(t.x),y=num(t.y),z=t.shape==='zone';
@@ -937,10 +948,27 @@ function clrList(cl){if(!cl.issues.length)return '';const nm=t=>esc(tname(t));
   return `<details class="clrlist"><summary>Kde sú stoly príliš blízko alebo blokujú dvere (${cl.issues.length})</summary><ul>${cl.issues.map(x=>`<li>${x.ob?`${nm(x.a)}: ${x.ob==='dvere'?'blokuje '+esc(x.dn)+' (otváranie a prechod)':x.ob==='schodisko'?'zasahuje do schodiska alebo priestoru pred ním':x.a.shape==='zone'?'zasahuje do steny':'stoličky narazia do steny alebo stĺpa'}`:`${nm(x.a)} a ${nm(x.b)}: ${x.d<0?'zóny sa prekrývajú':'medzera '+Math.round(x.d)+' cm'}, treba aspoň ${cl.a} cm`}</li>`).join('')}</ul></details>`}
 function tablesSvg(ts){LBL=[];const a=ts.map(tableSvg).join('');return a+`<g class="labels" style="pointer-events:none">${LBL.join('')}</g>`}
 function freeGuests(){const ids=new Set(D.tables.map(t=>t.id));return D.guests.filter(g=>g.rsvp!=='Nepríde'&&(!g.table||!ids.has(g.table)))}
-function guestPanel(){const ok=D.guests.filter(x=>x.rsvp!=='Nepríde');let fr=freeGuests();const q=(F.sq||'').toLowerCase();if(q)fr=fr.filter(g=>(g.name+' '+(g.tag||'')+' '+(g.role||'')).toLowerCase().includes(q));
-  const groups=GC.map(c=>[c,fr.filter(g=>gcol(g)[0]===c[0]).sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk'))]).filter(x=>x[1].length);
-  return `<h3>Neusadení hostia <small class="cnt">${freeGuests().reduce((a,g)=>a+persons(g),0)} osôb</small></h3>${ok.length?`<input class="search" id="sq" placeholder="Hľadať hosťa" value="${esc(F.sq||'')}" style="width:100%;margin-bottom:10px">`:''}
-  ${groups.length?groups.map(([c,l])=>`<div class="gh"><i class="gd" style="background:${c[1]}"></i>${esc(c[0])}</div><div class="filters">${l.map(g=>`<button class="chip gchip${F.pick===g.id?' on':''}" draggable="true" data-pick="${esc(g.id)}">${dot(g)}${esc(g.name)}${persons(g)>1?` · ${persons(g)}`:''}${tagChip(g)}${g.role&&!g.tag?`<small>${esc(g.role)}</small>`:''}</button>`).join('')}</div>`).join(''):`<p style="color:var(--mute);margin:0">${ok.length?(q?'Nikto nevyhovuje hľadaniu.':'Všetci hostia sú usadení.'):'Najprv pridajte hostí v záložke Hostia.'}</p>`}`}
+const gtext=g=>(g.name+' '+(g.tag||'')+' '+(g.role||'')).toLowerCase();
+const hhId=g=>g.hh||g.id;
+function hhMembers(h){const o=GCN;return D.guests.filter(g=>hhId(g)===h&&g.rsvp!=='Nepríde').sort((a,b)=>(gcol(a)[0]==='Dieťa')-(gcol(b)[0]==='Dieťa')||String(a.name).localeCompare(String(b.name),'sk'))}
+function hhPick(){if(!String(F.pick).startsWith('hh:'))return null;const m=hhMembers(F.pick.slice(3));return m.length?m:null}
+function gchipH(g){return `<button class="chip gchip${F.pick===g.id?' on':''}" draggable="true" data-pick="${esc(g.id)}">${dot(g)}${esc(g.name)}${persons(g)>1?` · ${persons(g)}`:''}${tagChip(g)}${g.role&&!g.tag?`<small>${esc(g.role)}</small>`:''}</button>`}
+function guestPanel(){const ok=D.guests.filter(x=>x.rsvp!=='Nepríde');let fr=freeGuests();const q=(F.sq||'').trim().toLowerCase();
+  if(F.scat)fr=fr.filter(g=>gcol(g)[0]===F.scat);if(q)fr=fr.filter(g=>gtext(g).includes(q));
+  const ids=new Set(D.tables.map(t=>t.id)),found=q?ok.filter(g=>g.table&&ids.has(g.table)&&gtext(g).includes(q)):[];
+  const cats=GC.filter(c=>freeGuests().some(g=>gcol(g)[0]===c[0]));
+  const tools=ok.length?`<input class="search" id="sq" placeholder="Hľadať hosťa (aj na pláne)" value="${esc(F.sq||'')}" style="width:100%;margin-bottom:10px">
+  <div class="gtools"><div class="seg" role="group" aria-label="Zobraziť"><button data-gview="" class="${F.gview?'':'on'}">Podľa skupín</button><button data-gview="hh" class="${F.gview==='hh'?'on':''}">Podľa domácností</button></div>${cats.length>1||F.scat?`<select class="chip" data-scat="1" aria-label="Skupina"><option value="">Všetky skupiny</option>${cats.map(c=>`<option${F.scat===c[0]?' selected':''}>${esc(c[0])}</option>`).join('')}</select>`:''}</div>`:'';
+  const fl=found.length?`<div class="found"><small>Na pláne (${found.length})</small>${found.slice(0,12).map(g=>{const t=D.tables.find(x=>x.id===g.table),si=seatOf(g);return `<div class="row2"><span>${dot(g)}<b>${esc(g.name)}</b>${tagChip(g)}<small>${esc(tname(t))}${si!=null?', miesto '+(si+1):''}</small></span><button class="chip" data-findt="${esc(t.id)}">Ukázať</button></div>`}).join('')}</div>`:'';
+  let body='';
+  if(F.gview==='hh'){const by=new Map();for(const g of fr){const h=hhId(g);if(!by.has(h))by.set(h,[]);by.get(h).push(g)}
+    const multi=[...by.entries()].filter(([h])=>hhMembers(h).length>1),single=[...by.values()].filter(l=>hhMembers(hhId(l[0])).length<=1).flat().sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk'));
+    body=multi.map(([h,l])=>{const all=hhMembers(h),k=l.reduce((a,g)=>a+persons(g),0);return `<div class="hhc"><div class="hhh"><span>Domácnosť · ${all.length} ${plural(all.length,'osoba','osoby','osôb')}${l.length<all.length?(()=>{const tb=[...new Set(all.filter(g=>!l.includes(g)&&g.table).map(g=>{const t=D.tables.find(x=>x.id===g.table);return t?tname(t):''}).filter(Boolean))];return `, ostatní sedia: ${esc(tb.join(', '))}`})():''}</span>${l.length>1?`<button class="chip${F.pick==='hh:'+h?' on':''}" draggable="true" data-pick="hh:${esc(h)}">Usadiť spolu · ${k}</button>`:''}</div><div class="filters" style="margin:0">${l.map(gchipH).join('')}</div></div>`}).join('')
+      +(single.length?`<div class="gh">Jednotlivci</div><div class="filters">${single.map(gchipH).join('')}</div>`:'');}
+  else{const groups=GC.map(c=>[c,fr.filter(g=>gcol(g)[0]===c[0]).sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk'))]).filter(x=>x[1].length);
+    body=groups.map(([c,l])=>`<div class="gh"><i class="gd" style="background:${c[1]}"></i>${esc(c[0])}</div><div class="filters">${l.map(gchipH).join('')}</div>`).join('')}
+  return `<h3>Neusadení hostia <small class="cnt">${freeGuests().reduce((a,g)=>a+persons(g),0)} osôb</small></h3>${tools}${fl}
+  ${body||`<p style="color:var(--mute);margin:0">${ok.length?(q||F.scat?(found.length?'Medzi neusadenými nikto nevyhovuje.':'Nikto nevyhovuje hľadaniu.'):'Všetci hostia sú usadení.'):'Najprv pridajte hostí v záložke Hostia.'}</p>`}`}
 function tablePanel(sel){if(!sel)return F.mode==='edit'?'<h3>Vybraný stôl</h3><p style="color:var(--mute);margin:0 0 8px">Ťuknite na stôl alebo prvok. Nepripnuté stoly a prvky sa dajú ťahať myšou alebo prstom.</p><p style="color:var(--mute);margin:0">Keď je rozloženie hotové, dajte Pripnúť všetko. Potom sa nič nepohne ani omylom.</p>':'<h3>Vybraný stôl</h3><p style="color:var(--mute);margin:0 0 8px">Ťuknite na hosťa v zozname a potom na voľné miesto pri stole.</p><p style="color:var(--mute);margin:0">Hosťa pri stole presuniete aj ťahaním. Na tablete ho najprv chvíľu podržte. Na obsadenom mieste sa hostia vymenia. Stoly sa v tomto režime nehýbu.</p>';
   const fr=freeGuests();
   const ed=F.mode==='edit';
@@ -958,25 +986,26 @@ function vUsadenie(){
   const ts=D.tables,tables=ts.filter(t=>t.shape!=='zone'),cap=tables.reduce((a,t)=>a+num(t.seats),0);
   const ok=D.guests.filter(g=>g.rsvp!=='Nepríde'),ids=new Set(ts.map(t=>t.id));
   const seated=ok.filter(g=>g.table&&ids.has(g.table)).reduce((a,g)=>a+persons(g),0),total=ok.reduce((a,g)=>a+persons(g),0);
+  {const q=(F.sq||'').trim().toLowerCase();HITS=q?new Set(D.guests.filter(g=>g.table&&ids.has(g.table)&&g.rsvp!=='Nepríde'&&gtext(g).includes(q)).map(g=>g.id)):null}
   const sel=ts.find(t=>t.id===F.sel);document.body.style.overflow=F.fs?'hidden':'';CL=clearance();const ed=F.mode==='edit';
   const add=`<div class="filters" style="margin:0">${Object.entries(TT).filter(([k])=>k!=='zone').map(([k,l])=>`<button class="chip" data-addt="${k}">+ ${l.split(' ')[0]}</button>`).join('')}<select class="addk" data-addk="1" aria-label="Pridať prvok"><option value="">+ Prvok…</option>${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>`;
   const nl=ts.filter(t=>t.lock).length,locks=`<button class="chip" data-lockall="1">Pripnúť všetko</button><button class="chip" data-lockall="0">Odopnúť všetko</button>`;
   const pg=D.guests.find(g=>g.id===F.pick),pt=pg&&D.tables.find(x=>x.id===pg.table),ps=pg?seatOf(pg):null;
-  const pick=pg?`<div class="msg" style="margin:0 0 10px">Vybraný hosť: <b>${esc(pg.name||'')}</b>${pt?` (${esc(tname(pt))}${ps!=null?', miesto '+(ps+1):''})`:''}. Ťuknite na miesto alebo stôl. Na obsadenom mieste sa hostia vymenia. <button class="chip" data-pick="">Zrušiť</button></div>`:'';
+  const hhp=hhPick();const pick=hhp?`<div class="msg" style="margin:0 0 10px">Vybraná domácnosť: <b>${esc(hhp.map(g=>g.name).join(', '))}</b> (${hhp.reduce((a,g)=>a+persons(g),0)} os.). Ťuknite na miesto, od ktorého majú sedieť vedľa seba, alebo na stôl. <button class="chip" data-pick="">Zrušiť</button></div>`:pg?`<div class="msg" style="margin:0 0 10px">Vybraný hosť: <b>${esc(pg.name||'')}</b>${pt?` (${esc(tname(pt))}${ps!=null?', miesto '+(ps+1):''})`:''}. Ťuknite na miesto alebo stôl. Na obsadenom mieste sa hostia vymenia. <button class="chip" data-pick="">Zrušiť</button></div>`:'';
   const showClr=CL&&clrCfg().show&&(ed||!F.fs);
   const zk=(IS_MAC?'⌘':'Ctrl')+' + koliesko alebo dva prsty: priblíženie';const hint=ed?'Ťahajte stoly a prvky · pripnuté sa nehýbu · '+zk:'Stoly sú zamknuté · '+zk+' · hosťa presuniete ťahaním (na tablete ho podržte)';
-  const svg=vb=>`<div class="planwrap"><svg id="plan" class="m-${F.mode}" data-base="${vb}" viewBox="${F.cam||vb}" role="img" aria-label="Pôdorys Stodoly Gréta so stolmi">${hallSvg()}${showClr?clrSvg(CL)[0]:''}${tablesSvg(ts.slice().sort((a,b)=>(a.shape==='zone'?(a.id===F.sel?2:0):1)-(b.shape==='zone'?(b.id===F.sel?2:0):1)))}${showClr?clrSvg(CL)[1]:''}</svg>${F.fs?'':`<div class="pzhint">${hint}</div><div class="pzwh" aria-hidden="true">Na priblíženie podržte ${IS_MAC?'⌘ alebo Ctrl':'Ctrl'} a točte kolieskom, alebo použite + a −</div>`}<div class="pz"><button data-z="out" aria-label="Oddialiť">−</button><button data-z="in" aria-label="Priblížiť">+</button><button class="txt" data-z="fit">Celý pôdorys</button></div></div>`;
+  const svg=vb=>`<div class="planwrap"><svg id="plan" class="m-${F.mode}${HITS?' srch':''}" data-base="${vb}" viewBox="${F.cam||vb}" role="img" aria-label="Pôdorys Stodoly Gréta so stolmi">${hallSvg()}${showClr?clrSvg(CL)[0]:''}${tablesSvg(ts.slice().sort((a,b)=>(a.shape==='zone'?(a.id===F.sel?2:0):1)-(b.shape==='zone'?(b.id===F.sel?2:0):1)))}${showClr?clrSvg(CL)[1]:''}</svg>${F.fs?'':`<div class="pzhint">${hint}</div><div class="pzwh" aria-hidden="true">Na priblíženie podržte ${IS_MAC?'⌘ alebo Ctrl':'Ctrl'} a točte kolieskom, alebo použite + a −</div>`}<div class="pz"><button data-z="out" aria-label="Oddialiť">−</button><button data-z="in" aria-label="Priblížiť">+</button><button class="txt" data-z="fit">Celý pôdorys</button></div></div>`;
   if(F.fs){const n=CL.issues.length;
     const selCard=sel&&!F.drawer?`<button class="fbtn fsel" data-drawer="1"><b>${esc(tname(sel))}</b>${sel.shape==='zone'?'':` · ${occ(sel.id)}/${num(sel.seats)}`}<span>Detail</span></button>`:'';
     return `<div class="fs2${F.drawer?' dr':''}">${svg('-220 -260 3950 1960')}
     <div class="fstop">${modeSeg()}<span class="fcnt">${seated} / ${total} usadených</span>${ed?`<button class="fbtn${n?' warn':''}" data-drawer="1">${n?n+' '+plural(n,'problém','problémy','problémov'):'Odstupy v poriadku'}</button>`:''}<span class="sp"></span><button class="fbtn" data-drawer="">${F.drawer?'Skryť panel':ed?'Panel':'Hostia'}</button><button class="fbtn ic" data-fs="0" aria-label="Zavrieť celú obrazovku">✕</button></div>
-    ${pg?`<div class="fspick"><span>Vybraný: <b>${esc(pg.name||'')}</b> · ťuknite na miesto</span><button class="chip" data-pick="">Zrušiť</button></div>`:''}
+    ${hhp?`<div class="fspick"><span>Domácnosť: <b>${esc(hhp.map(g=>shortName(g.name)).join(', '))}</b> · ťuknite na miesto</span><button class="chip" data-pick="">Zrušiť</button></div>`:''}${pg?`<div class="fspick"><span>Vybraný: <b>${esc(pg.name||'')}</b> · ťuknite na miesto</span><button class="chip" data-pick="">Zrušiť</button></div>`:''}
     ${ed?`<div class="fsadd2">${add}${locks}</div>`:selCard}
     <aside class="drawer" aria-label="Panel"><div class="dhead"><h3>${ed?'Rozloženie':'Hostia'}</h3><button class="fbtn ic" data-drawer="0" aria-label="Zavrieť panel">✕</button></div>${sel?`<section>${tablePanel(sel)}</section>`:''}${ed?`<section>${clrPanel(CL)}${clrList(CL)}</section>`:''}<section class="gpanel">${guestPanel()}</section></aside></div>`}
   return `<div class="head"><h2>Usadenie</h2><div class="tb2">${modeSeg()}<button class="btn" data-fs="1">Celá obrazovka</button></div></div>
   ${ed?`<div class="editbar">${add}<div class="filters" style="margin:0">${locks}</div><div class="note">Režim úpravy: stoly a prvky sa dajú ťahať. Pripnutých ${nl} z ${ts.length}. Pripnuté majú zámok a nepohnú sa. Po úprave sa prepnite späť na Usádzanie hostí.</div></div>`:''}
   <div class="kpis"><div class="kpi"><div class="num">${tables.length}</div><p>stolov</p></div><div class="kpi"><div class="num">${cap}</div><p>miest</p></div><div class="kpi"><div class="num">${seated} / ${total}</div><p>osôb usadených</p></div><div class="kpi"><div class="num">${cap-seated}</div><p>voľných miest</p></div></div>
-  ${clrPanel(CL)}${pick}${svg('-250 -300 4000 2000')}${legend()}${clrList(CL)}
+  ${clrPanel(CL)}${pick}${svg('-250 -300 4000 2000')}${legend()}${clrList(CL)}${printRow()}
   <p style="color:var(--mute);font-size:13px;margin:6px 0 22px">Pôdorys je prekreslený v mierke podľa výkresu ST-02.0 (Pôdorys 1. NP, 1:50): osi, steny, stĺpy, dvere s otváraním, schodisko aj okná. Stoly a prvky môžete dať kamkoľvek v budove, napríklad fotokútik do vstupnej haly. Červené zóny pri dverách treba nechať voľné. Okrúhle stoly majú priemer 160 cm ako v Stodole (22 kusov).</p>
   <div class="cols"><section class="card gpanel">${guestPanel()}</section><section class="card">${tablePanel(sel)}</section></div>
   ${tables.length?`<h3 style="font-size:26px;margin:32px 0 12px">Zoznam stolov</h3><div class="notes">${tables.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk',{numeric:true})).map(t=>`<div class="card" data-selt="${esc(t.id)}" style="cursor:pointer"><b style="font-weight:700">${esc(tname(t))}</b> <span class="pill${occ(t.id)>num(t.seats)?' no':''}">${occ(t.id)}/${num(t.seats)}</span><div style="font-size:15px;margin-top:8px;display:grid;gap:2px">${atTable(t.id).map(g=>[g,seatOf(g)]).sort((a,b)=>(a[1]??99)-(b[1]??99)).map(([g,si])=>`<span>${dot(g)}${si!=null?`<b style="font-weight:700;color:var(--mute);display:inline-block;min-width:22px">${si+1}.</b>`:''}${esc(g.name)}${persons(g)>1?` (${persons(g)})`:''}</span>`).join('')||'<span style="color:var(--mute)">–</span>'}</div></div>`).join('')}</div>`:''}`;
@@ -994,11 +1023,52 @@ async function moveGuest(gid,tid,si){const g=D.guests.find(x=>x.id===gid),t=D.ta
   for(const[id,o]of ups){const x=D.guests.find(y=>y.id===id);if(x)Object.assign(x,o)}F.pick='';F.sel=tid;render();
   try{for(const[id,o]of ups)await db.collection('guests').doc(id).update(o)}catch(e){render()}}
 async function seat(gid,tid){return moveGuest(gid,tid,null)}
+async function seatHH(h,tid,si){const t=D.tables.find(x=>x.id===tid);if(!t||t.shape==='zone')return;const mem=hhMembers(h),mid=new Set(mem.map(g=>g.id)),n=num(t.seats),k=mem.reduce((a,g)=>a+persons(g),0);
+  const L=layout(t),free=i=>!L.arr[i]||mid.has(L.arr[i].g.id),nf=[...Array(n).keys()].filter(free).length;
+  if(nf<k){toast(`Pri stole ${tname(t)} je voľných ${nf} ${plural(nf,'miesto','miesta','miest')}, domácnosť potrebuje ${k}.`);return}
+  const runOk=st=>{for(let j=0;j<k;j++)if(!free((st+j)%n))return false;return true};const s0=si==null?0:si;let st=-1;
+  for(let d=0;d<n&&st<0;d++){for(const c of si==null?[d]:[s0+d,s0-d]){const x=((c%n)+n)%n;if(runOk(x)){st=x;break}}}
+  let slots;if(st>=0)slots=[...Array(k).keys()].map(j=>(st+j)%n);else{slots=[];for(let d=0;d<n&&slots.length<k;d++){const x=(s0+d)%n;if(free(x))slots.push(x)}toast('Vedľa seba sa nezmestia, usadil som ich na voľné miesta pri stole.')}
+  const ups=new Map();L.arr.forEach((c,i)=>{if(c&&!c.part&&!mid.has(c.g.id)&&!isSeat(c.g.seat))ups.set(c.g.id,{seat:i})});
+  let j=0;for(const g of mem){ups.set(g.id,{table:tid,seat:slots[j]});j+=persons(g)}
+  for(const[id,o]of ups){const x=D.guests.find(y=>y.id===id);if(x)Object.assign(x,o)}F.pick='';F.sel=tid;render();
+  try{for(const[id,o]of ups)await db.collection('guests').doc(id).update(o)}catch(e){render()}}
+function focusTable(tid){const t=D.tables.find(x=>x.id===tid);if(!t)return;F.sel=tid;if(F.fs&&innerWidth<1300)F.drawer=false;render();
+  const sv=document.getElementById('plan');if(!sv)return;const r=sv.getBoundingClientRect(),asp=r.width&&r.height?r.width/r.height:2,w=Math.max(900,asp*600),h=w/asp;
+  setVB(sv,{x:num(t.x)-w/2,y:num(t.y)-h/2,w,h});if(!F.fs){const rr=sv.getBoundingClientRect();if(rr.top<60||rr.bottom>innerHeight)sv.scrollIntoView({block:'center',behavior:'smooth'})}}
+/* ---------- tlač ---------- */
+function printRow(){if(!D.guests.some(g=>g.table))return '';return `<div class="prow noprint"><b>Vytlačiť:</b><button class="chip" data-prt="abc">Zoznam pri vchod (abecedne)</button><button class="chip" data-prt="tables">Stoly s hosťami</button><button class="chip" data-prt="cards">Kartičky na stoly</button><button class="chip" data-prt="names">Menovky na miesta</button><button class="chip" data-prt="csv">Stiahnuť do Excelu</button></div>`}
+const surname=n=>{const w=String(n||'').trim().split(/\s+/);return w.length>1?w[w.length-1]:w[0]||''};
+const bySurname=(a,b)=>surname(a.name).localeCompare(surname(b.name),'sk')||String(a.name).localeCompare(String(b.name),'sk');
+function seatedList(){const ids=new Set(D.tables.filter(t=>t.shape!=='zone').map(t=>t.id));return D.guests.filter(g=>g.rsvp!=='Nepríde'&&g.table&&ids.has(g.table))}
+function tablesSorted(){return D.tables.filter(t=>t.shape!=='zone'&&atTable(t.id).length).sort((a,b)=>(b.shape==='head')-(a.shape==='head')||String(a.name).localeCompare(String(b.name),'sk',{numeric:true}))}
+const pName=g=>esc(g.name)+(persons(g)>1?` <span class="pp">+${persons(g)-1}</span>`:'');
+const seatRows=t=>atTable(t.id).map(g=>[g,seatOf(g)]).sort((a,b)=>(a[1]??99)-(b[1]??99)).map(x=>x[0]);
+function printDoc(kind){const css=`#psheet{font-family:Raleway,sans-serif;color:#1a1e1d}#psheet h1{font:400 30pt 'Bodoni Moda',serif;text-align:center;margin:0 0 4pt}#psheet .sub{text-align:center;font-size:11pt;color:#555;margin:0 0 14pt}#psheet .pp{color:#777;font-size:.85em}
+  #psheet .abc{columns:3;column-gap:16pt;font-size:11.5pt}#psheet .abc div{break-inside:avoid;display:flex;justify-content:space-between;gap:8pt;border-bottom:.5pt dotted #bbb;padding:3pt 0}#psheet .abc b{font-weight:700;white-space:nowrap}#psheet .abc .L{font:600 15pt 'Bodoni Moda',serif;border:0;padding:8pt 0 2pt;color:#5b7169;break-after:avoid;break-inside:avoid}
+  #psheet .tl{columns:3;column-gap:18pt}#psheet .tl section{break-inside:avoid;margin:0 0 12pt}#psheet .tl h2{font:600 15pt 'Bodoni Moda',serif;margin:0 0 3pt;border-bottom:1pt solid #5b7169}#psheet .tl ol{margin:0;padding-left:16pt;font-size:11pt}
+  #psheet .cards{display:grid;grid-template-columns:1fr 1fr;gap:10mm}#psheet .card2{break-inside:avoid;border:1pt solid #c9cfcc;border-radius:4mm;padding:9mm 8mm;min-height:120mm;text-align:center}#psheet .card2 h2{font:400 32pt 'Bodoni Moda',serif;margin:0 0 6mm}#psheet .card2 ul{list-style:none;margin:0;padding:0;font-size:13pt;line-height:1.7}
+  #psheet .names{display:grid;grid-template-columns:1fr 1fr;gap:0}#psheet .tent{break-inside:avoid;height:62mm;border:.5pt dashed #bbb;display:flex;flex-direction:column}#psheet .tent>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}#psheet .tent .top{transform:rotate(180deg);border-bottom:.5pt dotted #ccc}#psheet .tent b{font:400 22pt 'Bodoni Moda',serif}#psheet .tent small{font-size:10pt;color:#5b7169;margin-top:2mm;letter-spacing:.08em;text-transform:uppercase}`;
+  const head=(t,sub)=>`<h1>${t}</h1><p class="sub">${sub}</p>`,W='Nikoletka & Dominik · 9. 9. 2028';let h='';
+  if(kind==='abc'){const l=seatedList().sort(bySurname);let last='';h=head('Zasadací poriadok',W)+`<div class="abc">${l.map(g=>{const L=surname(g.name).charAt(0).toUpperCase(),t=D.tables.find(x=>x.id===g.table);const x=(L!==last?`<div class="L">${esc(L)}</div>`:'')+`<div><span>${pName(g)}</span><b>${esc(tname(t))}</b></div>`;last=L;return x}).join('')}</div>`}
+  else if(kind==='tables')h=head('Stoly a hostia',W)+`<div class="tl">${tablesSorted().map(t=>`<section><h2>${esc(tname(t))}</h2><ol>${seatRows(t).map(g=>`<li>${pName(g)}</li>`).join('')}</ol></section>`).join('')}</div>`;
+  else if(kind==='cards')h=`<div class="cards">${tablesSorted().map(t=>`<div class="card2"><h2>${esc(tname(t))}</h2><ul>${seatRows(t).map(g=>`<li>${pName(g)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  else if(kind==='names'){const l=tablesSorted().flatMap(t=>seatRows(t).map(g=>[g,t]));h=`<div class="names">${l.map(([g,t])=>`<div class="tent"><div class="top"></div><div><b>${esc(g.name)}</b><small>${esc(tname(t))}</small></div></div>`).join('')}</div>`}
+  let ps=document.getElementById('psheet');if(!ps){ps=document.createElement('div');ps.id='psheet';document.body.appendChild(ps)}
+  ps.innerHTML=`<style>${css}</style>${h}`;document.body.classList.add('psh');printDoc.t=Date.now();
+  const go=()=>{try{window.print()}catch(e){}};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(go,50))}
+/* Triedu psh nedávame preč pri afterprint (iOS ho pošle skôr, než sa tlačí), ale až pri ďalšom ťuknutí do stránky. */
+addEventListener('pointerdown',()=>{if(document.body.classList.contains('psh')&&Date.now()-(printDoc.t||0)>1500)document.body.classList.remove('psh')},true);
+function exportCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Meno','Stôl','Miesto','Skupina','Označenie','Osôb']];
+  for(const g of seatedList().sort(bySurname)){const t=D.tables.find(x=>x.id===g.table),si=seatOf(g);rows.push([g.name,tname(t),si!=null?si+1:'',gcol(g)[0],g.tag||'',persons(g)])}
+  for(const g of freeGuests().sort(bySurname))rows.push([g.name,'neusadený','',gcol(g)[0],g.tag||'',persons(g)]);
+  const data='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download='zasadaci-poriadok.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Zasadací poriadok je stiahnutý.')}catch(e){toast('Stiahnutie sa nepodarilo.')}}
 async function unseat(gid){const g=D.guests.find(x=>x.id===gid);if(g){g.table=null;g.seat=null}if(F.pick===gid)F.pick='';render();try{await db.collection('guests').doc(gid).update({table:null,seat:null})}catch(x){render()}}
-function seatTap(tid,i){const t=D.tables.find(x=>x.id===tid);if(!t)return;const c=layout(t).arr[i];
+function seatTap(tid,i){const t=D.tables.find(x=>x.id===tid);if(!t)return;if(hhPick()){seatHH(F.pick.slice(3),tid,i);return}const c=layout(t).arr[i];
   if(F.pick){if(c&&c.g.id===F.pick){F.pick='';render();return}moveGuest(F.pick,tid,i)}
   else if(c){F.pick=c.g.id;F.sel=tid;render()}else{F.sel=tid;render()}}
-function tableTap(id){if(F.pick){const g=D.guests.find(x=>x.id===F.pick);if(g&&g.table===id){F.pick='';render();return}seat(F.pick,id)}else{F.sel=F.sel===id?'':id;render()}}
+function tableTap(id){if(hhPick()){const t=D.tables.find(x=>x.id===id);if(t&&t.shape!=='zone')seatHH(F.pick.slice(3),id,null);else{F.sel=F.sel===id?'':id;render()}return}if(F.pick){const g=D.guests.find(x=>x.id===F.pick);if(g&&g.table===id){F.pick='';render();return}seat(F.pick,id)}else{F.sel=F.sel===id?'':id;render()}}
 function toPan(e){const sv=document.getElementById('plan');if(!sv||!ptrs.size)return;if(e.pointerType==='touch'&&!F.fs&&ptrs.size<2)return;panStart(sv);sv.classList.add('panning')}
 let hinted=0;
 el.addEventListener('pointerdown',e=>{const g=e.target.closest('g[data-tid]');if(!g||!db||ptrs.size>1)return;const t=D.tables.find(x=>x.id===g.dataset.tid);if(!t)return;const p=svgPt(e),ed=F.mode==='edit',mv=ed&&!t.lock;if(e.target.closest('[data-rs]')&&mv){rdrag={t,g};e.preventDefault();return}
@@ -1021,7 +1091,8 @@ addEventListener('pointerup',async()=>{if(!drag)return;const d=drag;drag=null;if
 addEventListener('pointercancel',()=>{if(gdrag){clearTimeout(gdrag.timer);if(gdrag.ghost)gdrag.ghost.remove()}if(drag||gdrag||rdrag){drag=gdrag=rdrag=null;render()}});
 el.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-pick]');if(c)e.dataTransfer.setData('text/plain',c.dataset.pick)});
 el.addEventListener('dragover',e=>{if(e.target.closest&&(e.target.closest('#plan')))e.preventDefault()});
-el.addEventListener('drop',e=>{const gid=e.dataTransfer.getData('text/plain');const hit=document.elementFromPoint(e.clientX,e.clientY);const se=hit&&hit.closest('[data-seat]'),g=hit&&hit.closest('g[data-tid]');if(gid&&se){e.preventDefault();const[a,b]=se.dataset.seat.split(':');moveGuest(gid,a,+b)}else if(gid&&g){e.preventDefault();seat(gid,g.dataset.tid)}});
+el.addEventListener('drop',e=>{const gid=e.dataTransfer.getData('text/plain');const hit=document.elementFromPoint(e.clientX,e.clientY);const se=hit&&hit.closest('[data-seat]'),g=hit&&hit.closest('g[data-tid]');
+  if(gid&&gid.startsWith('hh:')){if(se){e.preventDefault();const[a,b]=se.dataset.seat.split(':');seatHH(gid.slice(3),a,+b)}else if(g){e.preventDefault();seatHH(gid.slice(3),g.dataset.tid,null)}return}if(gid&&se){e.preventDefault();const[a,b]=se.dataset.seat.split(':');moveGuest(gid,a,+b)}else if(gid&&g){e.preventDefault();seat(gid,g.dataset.tid)}});
 /* pan & zoom */
 const getVB=sv=>{const b=sv.viewBox.baseVal;return{x:b.x,y:b.y,w:b.width,h:b.height}};
 const baseVB=sv=>{const a=sv.dataset.base.split(' ').map(Number);return{x:a[0],y:a[1],w:a[2],h:a[3]}};
@@ -1071,6 +1142,11 @@ el.addEventListener('click',async e=>{const t=e.target.closest('[data-pick],[dat
 el.addEventListener('change',async e=>{const d=e.target.dataset,a=d.addg;if(a&&e.target.value)seat(e.target.value,a);
   if(d.gseat!==undefined&&e.target.value!==''){const g=D.guests.find(x=>x.id===d.gseat);if(g&&g.table)moveGuest(g.id,g.table,+e.target.value)}
   if(d.addk&&e.target.value&&db){const k=e.target.value,K=KINDS[k],o={shape:'zone',kind:k,name:K[0],w:K[1],h:K[2],seats:0,rot:0};[o.x,o.y]=clampT(o,1360,690);e.target.value='';try{const r=await db.collection('tables').add(o);F.sel=r.id;render()}catch(x){}}});
+el.addEventListener('click',e=>{const t=e.target.closest('[data-gview],[data-findt],[data-prt]');if(!t)return;const d=t.dataset;
+  if(d.gview!==undefined){F.gview=d.gview;render();return}
+  if(d.findt){focusTable(d.findt);return}
+  if(d.prt){if(d.prt==='csv')exportCsv();else printDoc(d.prt)}});
+el.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.scat){F.scat=e.target.value;render()}});
 el.addEventListener('input',e=>{if(e.target.id==='sq'){F.sq=e.target.value;render();const q=document.getElementById('sq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&F.fs&&!document.getElementById('modal').innerHTML){if(F.drawer){F.drawer=false}else F.fs=false;render()}});
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{const fe=document.fullscreenElement||document.webkitFullscreenElement;if(!fe&&F.fs){F.fs=false;render()}else{const sv=document.getElementById('plan');if(sv)updLabels(sv)}}));
@@ -1159,7 +1235,7 @@ function openForm(col,id){
 addEventListener('keydown',e=>{if(e.key==='Escape'&&mod.innerHTML)mod.innerHTML=''});
 el.addEventListener('change',async e=>{const h=e.target.dataset.hs;if(!h||!db)return;const[id,f]=h.split(':');let v=e.target.value.trim();if(f==='time'){const m=v.replace('.',':').match(/^(\d{1,2})(?::?(\d{2}))?$/);if(m)v=String(Math.min(23,+m[1])).padStart(2,'0')+':'+(m[2]||'00')}const r=D.schedule.find(x=>x.id===id);if(r)r[f]=v;try{await db.collection('schedule').doc(id).update({[f]:v})}catch(x){render()}});
 el.addEventListener('click',async e=>{const t=e.target.closest('[data-hadd],[data-hdel],[data-hseed],[data-hprint]');if(!t||!db)return;const d=t.dataset;
-  if(d.hprint){window.print();return}
+  if(d.hprint){document.body.classList.remove('psh');window.print();return}
   if(d.hadd){try{await db.collection('schedule').add({time:'',what:'Nový bod',where:'',who:'',contact:'',order:Date.now()})}catch(x){}}
   else if(d.hdel){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Zmazať?';return}try{await db.collection('schedule').doc(d.hdel).delete()}catch(x){}}
   else if(d.hseed){t.disabled=true;for(const[i,[time,what,where,who,contact]]of HDEF.entries()){try{await db.collection('schedule').doc('h'+String(i).padStart(2,'0')).set({time,what,where,who,contact,order:i})}catch(x){}}}});
