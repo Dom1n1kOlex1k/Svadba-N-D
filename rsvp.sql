@@ -1,4 +1,4 @@
--- Svadba N&D: odpovede hostí cez QR kód (verzia 2). Spustite celé v Supabase: SQL Editor > New query > vložiť > Run.
+-- Svadba N&D: odpovede hostí cez QR kód (verzia 3). Spustite celé v Supabase: SQL Editor > New query > vložiť > Run.
 -- Dá sa spustiť aj opakovane, údaje sa nezmenia.
 -- Hostia nevidia žiadne vaše údaje. Vedia len načítať nastavenie formulára a odoslať odpoveď,
 -- a to iba so správnym kódom z oznámenia. Odpovede sa uložia do aplikácie (zbierka 'rsvp').
@@ -30,7 +30,8 @@ declare
   v_church  text := case when p_data->>'church' = 'yes' then 'yes' else 'no' end;
   v_party   text := case when p_data->>'party'  = 'yes' then 'yes' else 'no' end;
   v_persons jsonb := '[]'::jsonb;
-  v_nights  jsonb := '[]'::jsonb;
+  v_cat     text;
+  v_side    text := case when p_data->>'side' in ('groom','bride','friends') then p_data->>'side' else '' end;
   p         jsonb;
   v_age     int;
   n         int;
@@ -47,26 +48,26 @@ begin
   if jsonb_typeof(p_data->'persons') = 'array' then
     for p in select value from jsonb_array_elements(p_data->'persons') limit 15 loop
       continue when jsonb_typeof(p) <> 'object' or length(trim(coalesce(p->>'name',''))) = 0;
-      v_age := case when coalesce(p->>'age','') ~ '^\d{1,2}$' then (p->>'age')::int end;
+      v_cat := case when p->>'cat' in ('adult','teen','kid') then p->>'cat'
+                    when coalesce(p->>'kid','') = 'true' then 'kid' else 'adult' end;
+      v_age := case when v_cat <> 'adult' and coalesce(p->>'age','') ~ '^\d{1,2}$' then (p->>'age')::int end;
       v_persons := v_persons || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
         'name',    left(trim(p->>'name'), 120),
-        'kid',     coalesce(p->>'kid','') = 'true',
+        'cat',     v_cat,
+        'kid',     v_cat <> 'adult',
         'age',     v_age,
-        'diet',    left(coalesce(p->>'diet',''), 60),
+        'needs',   case when v_cat = 'kid' and jsonb_typeof(p->'needs') = 'array' then
+                     (select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from (select value #>> '{}' as x from jsonb_array_elements(p->'needs')) q where x in ('menu','chair','cot'))
+                   else '[]'::jsonb end,
         'allergy', left(coalesce(p->>'allergy',''), 300))));
     end loop;
   end if;
   if jsonb_array_length(v_persons) = 0 and (v_church = 'yes' or v_party = 'yes') then
-    v_persons := jsonb_build_array(jsonb_build_object('name', v_name, 'kid', false));
+    v_persons := jsonb_build_array(jsonb_build_object('name', v_name, 'cat', 'adult', 'kid', false));
   end if;
-  if jsonb_typeof(p_data->'nights') = 'array' then
-    select coalesce(jsonb_agg(x), '[]'::jsonb) into v_nights
-      from (select distinct value #>> '{}' as x from jsonb_array_elements(p_data->'nights')) s
-      where x in ('fri','sat');
-  end if;
-
   insert into public.docs (col, id, data) values ('rsvp', v_id, jsonb_build_object(
-    'v',         2,
+    'v',         3,
+    'side',      v_side,
     'name',      v_name,
     'church',    v_church,
     'party',     v_party,
@@ -75,13 +76,7 @@ begin
     'adults',    (select count(*) from jsonb_array_elements(v_persons) e where not (e.value->>'kid')::boolean),
     'kids',      (select count(*) from jsonb_array_elements(v_persons) e where (e.value->>'kid')::boolean),
     'stay',      case when p_data->>'stay' = 'yes' then 'yes' when p_data->>'stay' = 'no' then 'no' else '' end,
-    'nights',    v_nights,
-    'roommates', left(coalesce(p_data->>'roommates',''), 300),
-    'rideTo',    coalesce(p_data->>'rideTo','') = 'true',
-    'rideHome',  coalesce(p_data->>'rideHome','') = 'true',
     'contact',   left(coalesce(p_data->>'contact',''), 120),
-    'song',      left(coalesce(p_data->>'song',''), 200),
-    'message',   left(coalesce(p_data->>'message',''), 1000),
     'at',        to_char(now() at time zone 'Europe/Bratislava', 'YYYY-MM-DD"T"HH24:MI'),
     'status',    'new'));
   return 'ok';
