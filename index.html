@@ -1101,7 +1101,7 @@ function printDoc(kind){
   #psheet .nt small{font:600 8pt 'Cormorant Garamond',serif;letter-spacing:.35em;text-transform:uppercase;color:${PR.g};opacity:.75;margin-top:2mm}
   #psheet .nt .sp{position:absolute;width:19mm;height:19mm;bottom:1mm;right:1mm;transform:scaleX(-1)}
   #psheet .stone{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
-  #psheet .stone svg.big{width:130mm;height:176mm}#psheet .cut{position:absolute;width:8mm;height:8mm;border-color:#999;border-style:solid;border-width:0}
+  #psheet .stone .dim{font:500 7.5pt Raleway,sans-serif;color:#aaa;margin:4mm 0 8mm}#psheet .cut{position:absolute;width:8mm;height:8mm;border-color:#999;border-style:solid;border-width:0}
   #psheet .stone .hint{position:absolute;bottom:8mm;left:0;right:0;text-align:center;font:500 7pt Raleway,sans-serif;color:#aaa}
   #psheet .lbls{display:grid;gap:14mm;justify-items:center}#psheet .lbl{border:.2mm dashed #bbb;padding:6mm 14mm;display:flex;align-items:center;justify-content:center}`;
   let h='';
@@ -1125,15 +1125,18 @@ function printDoc(kind){
     const l=tablesSorted().flatMap(t=>seatRows(t).map(g=>[g,t]));
     const nt=([g,t],i)=>{const f=`<b>${esc(g.name)}</b><small>${esc(tname(t))}</small>`;return `<div class="nt"><div class="top">${f}<div class="sp">${prCorner(40+i)}</div></div><div>${f}<div class="sp">${prCorner(60+i)}</div></div><span class="nf"></span></div>`};
     for(let i=0;i<l.length;i+=8)h+=`<section class="pg" style="padding:0"><div class="names">${l.slice(i,i+8).map((x,j)=>nt(x,i+j)).join('')}</div></section>`}
-  else if(kind==='stone'){ /* čísla na kameň: veľké číslo na stranu, hrubší ťah kvôli vyrezaniu */
-    const marks=`<i class="cut" style="top:12mm;left:12mm;border-top-width:.2mm;border-left-width:.2mm"></i><i class="cut" style="top:12mm;right:12mm;border-top-width:.2mm;border-right-width:.2mm"></i><i class="cut" style="bottom:12mm;left:12mm;border-bottom-width:.2mm;border-left-width:.2mm"></i><i class="cut" style="bottom:12mm;right:12mm;border-bottom-width:.2mm;border-right-width:.2mm"></i>`;
-    const txt=(s,size,y)=>`<text x="50%" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="'Pinyon Script',cursive" font-size="${size}" fill="${PR.g}" stroke="${PR.g}" stroke-width="${f1(size/70)}" stroke-linejoin="round">${esc(s)}</text>`;
+  else if(kind==='stone'){ /* čísla na kameň: obrysy v skutočnej veľkosti (vektor, dá sa podľa toho aj vyrezať) */
+    if(!printDoc.stone){fetch('kamen.json').then(r=>r.json()).then(j=>{printDoc.stone=j;printDoc('stone')}).catch(()=>{printDoc.stone={};printDoc('stone')});return}
+    const P=printDoc.stone,marks=`<i class="cut" style="top:12mm;left:12mm;border-top-width:.2mm;border-left-width:.2mm"></i><i class="cut" style="top:12mm;right:12mm;border-top-width:.2mm;border-right-width:.2mm"></i><i class="cut" style="bottom:12mm;left:12mm;border-bottom-width:.2mm;border-left-width:.2mm"></i><i class="cut" style="bottom:12mm;right:12mm;border-bottom-width:.2mm;border-right-width:.2mm"></i>`;
+    const svgOf=(k,fallback)=>{const v=P[k];if(v){const xs=[],ys=[];v[2].replace(/(-?[\d.]+) (-?[\d.]+)/g,(_,x,y)=>{xs.push(+x);ys.push(+y)});const x0=Math.min(...xs)-4,y0=Math.min(...ys)-4;
+        return `<svg style="width:${v[0]}mm;height:${v[1]}mm" viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${v[0]} ${v[1]}"><path d="${v[2]}" fill="${PR.g}" fill-rule="evenodd"/></svg><div class="dim">${(v[0]/10).toFixed(1).replace('.',',')} × ${(v[1]/10).toFixed(1).replace('.',',')} cm</div>`}
+      return `<div style="font:400 120pt/1 Parisienne,cursive;color:${PR.g}">${esc(fallback)}</div>`};
     for(const t of tablesSorted()){const T=prTT(t);
-      if(T.num)h+=`<section class="pg stone">${marks}<svg class="big" viewBox="0 0 170 230">${txt(T.num,T.num.length>1?150:210,128)}</svg><div class="hint">${esc(T.label)} · výška čísla cca 12 cm · vytlačiť na samolepiacu fóliu alebo dať vyrezať z vinylu</div></section>`;
-      else if(t.shape==='head')h+=`<section class="pg stone">${marks}<div class="lbls">${['Ženích','Nevesta'].map(w=>`<div class="lbl"><svg viewBox="0 0 150 46" style="width:150mm;height:46mm">${txt(w,38,25)}</svg></div>`).join('')}</div><div class="hint">Hlavný stôl · menovky na kameň</div></section>`;
-      else h+=`<section class="pg stone">${marks}<div class="lbl" style="border:0"><svg viewBox="0 0 180 60" style="width:180mm;height:60mm">${txt(T.label,42,32)}</svg></div><div class="hint">vystrihnúť a nalepiť na kameň</div></section>`}}
+      if(T.num)h+=`<section class="pg stone">${marks}${svgOf(T.num,T.num)}<div class="hint">${esc(T.label)} · skutočná veľkosť, tlačiť na 100 %</div></section>`;
+      else if(t.shape==='head')h+=`<section class="pg stone">${marks}<div class="lbls">${svgOf('Ženích','Ženích')}${svgOf('Nevesta','Nevesta')}</div><div class="hint">Hlavný stôl · skutočná veľkosť, tlačiť na 100 %</div></section>`;
+      else h+=`<section class="pg stone">${marks}${svgOf('',T.label)}<div class="hint">${esc(T.label)}</div></section>`}}
   let ps=document.getElementById('psheet');if(!ps){ps=document.createElement('div');ps.id='psheet';document.body.appendChild(ps)}
-  if(!document.getElementById('prfonts')){const k=document.createElement('link');k.id='prfonts';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@400;500;600;700&display=swap';document.head.appendChild(k)}
+  if(!document.getElementById('prfonts')){const k=document.createElement('link');k.id='prfonts';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Parisienne&family=Cormorant+Garamond:wght@400;500;600;700&display=swap';document.head.appendChild(k)}
   ps.innerHTML=`<style>${css}</style>${h}`;document.body.classList.add('psh');printDoc.t=Date.now();
   const go=()=>{try{window.print()}catch(e){}};
   const fl=document.fonts&&document.fonts.load?Promise.all(["40px 'Pinyon Script'","12pt 'Cormorant Garamond'","bold 12pt 'Cormorant Garamond'"].map(f=>document.fonts.load(f,'ŽčľáNnD12'))).catch(()=>{}):Promise.resolve();
