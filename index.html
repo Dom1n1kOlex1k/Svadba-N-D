@@ -171,6 +171,11 @@ td select{font:inherit;font-size:14px;border:1px solid var(--mist);border-radius
 .gchip small{color:var(--mute);font-size:12px;margin-left:6px}
 .gtag{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:1px;background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);white-space:nowrap}
 .gchip .gtag{margin-left:6px}
+tr.hasqe td{border-bottom:0;padding-bottom:4px}tr.qe td{padding-top:2px;padding-bottom:12px}
+.qeg{display:flex;flex-wrap:wrap;gap:8px 10px;padding:8px 10px;border-radius:14px;background:var(--soft)}
+.qeg label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:var(--mute);min-width:120px;flex:1 1 130px}
+.qeg select,.qeg input{font:inherit;font-size:14px;width:100%;border:1px solid var(--mist);border-radius:10px;padding:7px 9px;background:var(--bg);color:var(--ink);min-height:38px}
+@media(max-width:600px){.qeg{display:grid;grid-template-columns:1fr 1fr;padding:8px}.qeg label{min-width:0}.qeg select,.qeg input{font-size:16px;min-height:44px}.qeg label.w2{grid-column:1/-1}td select{font-size:16px}}
 .chip.on .gtag{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
 .gh{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 6px}
 .cnt{font-family:Raleway,sans-serif;font-size:14px;color:var(--mute);font-weight:500}
@@ -336,6 +341,18 @@ const VTYPES=['Obrad','Hostina','Fotograf','Kameraman','Hudba','Kvety a výzdoba
 const VSTAT=['Zisťujeme','Oslovený','Máme ponuku','Rezervované','Zamietnuté'];
 const RSVP=['Nepozvaný','Pozvaný','Príde','Nepríde'];
 const TAGS=['Otec ženícha','Mama ženícha','Otec nevesty','Mama nevesty','Svedok','Svedkyňa','Starejší','Starejšia','Krstný otec','Krstná mama','Starí rodičia','Brat ženícha','Sestra ženícha','Brat nevesty','Sestra nevesty','Kamarát ženícha','Kamarátka nevesty','Kolega','Hudba / DJ','Fotograf'];
+const AGEB=[['','Dospelý'],['teen','Mládež 13–18 r.'],['kid','Dieťa 4–12 r.'],['baby','Dieťa 0–3 r.']],AGEL={teen:'13–18 r.',kid:'dieťa 4–12 r.',baby:'dieťa 0–3 r.'};
+const GROUPS=['A – rodina a najbližší','B – priatelia','C – ak bude miesto'];
+function ageOf(g){const r=String(g.role||'').toLowerCase();if(/13\s*[–-]\s*18|mládež/.test(r))return 'teen';if(/0\s*[–-]\s*3|do\s*3\s*r/.test(r))return 'baby';const m=r.match(/dieťa\D{0,4}(\d{1,2})\s*r/);if(m)return +m[1]<=3?'baby':+m[1]>=13?'teen':'kid';if(/dieťa/.test(r))return 'kid';return ''}
+function roleWithAge(role,band){const rest=String(role||'').replace(/(dieťa|mládež)(\s*,?\s*(do\s*)?\d{1,2}(\s*[–-]\s*\d{1,2})?\s*r\.?)?/gi,'').replace(/(do\s*)?\d{1,2}(\s*[–-]\s*\d{1,2})?\s*r\./gi,'').replace(/\s*[,·]\s*([,·]\s*)+/g,', ').replace(/^[\s,·]+|[\s,·]+$/g,'');return [AGEL[band]||'',rest].filter(Boolean).join(', ')}
+function qeRow(g){const id=esc(g.id),sel=(f,opts,cur,l,cls)=>`<label${cls?` class="${cls}"`:''}>${l}<select data-ge="${id}:${f}">${opts.map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
+  const grp=GROUPS.find(x=>x===g.group)||(g.group?String(g.group):'');const gopts=[['','Bez skupiny'],...GROUPS.map(x=>[x,x.replace(' a najbližší','')]),...(grp&&!GROUPS.includes(grp)?[[grp,grp]]:[])];
+  return `<tr class="qe"><td colspan="4"><div class="qeg">${sel('cat',GCN,gcol(g)[0],'Kategória')}${sel('age',AGEB,ageOf(g),'Vek')}${sel('group',gopts,grp,'Skupina')}${sel('stay',['Nie','Áno'],g.stay==='Áno'?'Áno':'Nie','Ubytovanie')}
+  <label class="w2">Označenie<input data-ge="${id}:tag" list="qetags" value="${esc(g.tag||'')}" placeholder="napr. Krstná mama" autocomplete="off"></label><label class="w2">Strava / alergie<input data-ge="${id}:diet" value="${esc(g.diet||'')}" placeholder="napr. bezlepková" autocomplete="off"></label></div></td></tr>`}
+async function guestQuickSave(t){const[id,f]=t.dataset.ge.split(':'),g=D.guests.find(x=>x.id===id);if(!g||!db)return;const v=t.tagName==='INPUT'?t.value.trim():t.value,p={};
+  if(f==='age'){p.role=roleWithAge(g.role,v);if(persons(g)<=1)p.kids=v?1:0}else p[f]=v;
+  if(Object.keys(p).every(k=>(g[k]??'')===p[k]))return;Object.assign(g,p);render();
+  try{await db.collection('guests').doc(id).update(p);toast('Uložené: '+g.name)}catch(x){toast('Uloženie sa nepodarilo.')}}
 const tagChip=g=>g.tag?`<span class="gtag">${esc(g.tag)}</span>`:'';
 const GC=[['Ženích','#2f5d50','#fff'],['Nevesta','#b48a3c','#fff'],['Rodina Dominika','#3b6ea5','#fff'],['Rodina Nikoletky','#b5546b','#fff'],['Kamaráti Dominika','#8db8e2','#1a1e1d'],['Kamaráti Nikoletky','#eeb0bd','#1a1e1d'],['Spoloční priatelia','#8a6fb0','#fff'],['Svedkovia a starejší','#c7782f','#fff'],['Dieťa','#ecc94b','#1a1e1d'],['Kolegovia','#7d8b6a','#fff'],['Iné','#a3aaa7','#1a1e1d']];
 const GCN=GC.map(c=>c[0]);
@@ -359,7 +376,7 @@ function localDb(seed){const KEY='svadba-local-v1';let st;try{st=JSON.parse(loca
   const emit=c=>{save();L.forEach(l=>{if(l.c===c)setTimeout(()=>l.cb(l.id?snapD(c,l.id):snapC(c)),0)})};
   const docRef=(c,id)=>({id,set:async d=>{col(c)[id]=JSON.parse(JSON.stringify(d));emit(c)},update:async d=>{col(c)[id]={...(col(c)[id]||{}),...JSON.parse(JSON.stringify(d))};emit(c)},delete:async()=>{delete col(c)[id];emit(c)},get:async()=>snapD(c,id),onSnapshot:cb=>{const l={c,id,cb};L.push(l);setTimeout(()=>cb(snapD(c,id)),0);return()=>L.splice(L.indexOf(l),1)}});
   return{collection:c=>({doc:id=>docRef(c,id||Math.random().toString(36).slice(2,12)),add:async d=>{const id=Math.random().toString(36).slice(2,12);await docRef(c,id).set(d);return{id}},onSnapshot:cb=>{const l={c,cb};L.push(l);setTimeout(()=>cb(snapC(c)),0);return()=>L.splice(L.indexOf(l),1)}}),doc:p=>{const[c,id]=p.split('/');return docRef(c,id)}}}
-const F={cam:null,task:'open',owner:'',vstat:'',gq:'',gside:'',sel:'',pick:'',kind:'',tcat:'',fs:false,sq:'',scat:'',gview:'',mode:'seat',drawer:false,imp:null,impName:''};
+const F={cam:null,task:'open',owner:'',vstat:'',gq:'',gside:'',sel:'',pick:'',kind:'',tcat:'',fs:false,sq:'',scat:'',gview:'',mode:'seat',drawer:false,imp:null,impName:'',gqe:(()=>{try{return localStorage.getItem('svadba-gqe')==='1'}catch(e){return false}})()};
 
 /* ---------- time band ---------- */
 const svg=document.getElementById('tl'),fig=document.getElementById('fig');
@@ -448,8 +465,8 @@ function vHostia(){
   const chip=v=>'';
   return `<div class="head"><h2>Hostia</h2><div style="display:flex;gap:10px;flex-wrap:wrap">${WEB?'<button class="btn ghost" data-rq="qr">QR kód pre hostí</button>':''}<button class="btn ghost" data-set="1">Kapacita sály</button><button class="btn" data-add="guests">Pridať hosťa</button></div></div>${WEB?rsvpPanel():''}
   <div class="kpis"><div class="kpi"><div class="num">${tot}${cap?' / '+cap:''}</div><p>osôb na zozname${cap&&tot>cap?' · nad kapacitou':''}</p></div><div class="kpi"><div class="num">${yes}</div><p>potvrdili účasť</p></div><div class="kpi"><div class="num">${no}</div><p>neprídu</p></div><div class="kpi"><div class="num">${grp('A')} · ${grp('B')} · ${grp('C')}</div><p>skupiny A · B · C</p></div><div class="kpi"><div class="num">${kids}</div><p>detí</p></div></div>
-  ${all.length?`<div class="filters" style="align-items:center"><input class="search" id="gq" placeholder="Hľadať meno" value="${esc(F.gq)}"><select class="chip" data-gcat="1" aria-label="Kategória"><option value="">Všetky kategórie</option>${GC.map(c=>`<option${F.gside===c[0]?' selected':''}>${esc(c[0])}</option>`).join('')}</select></div>
-  <div class="scroll"><table><thead><tr><th>Meno</th><th class="hide-s">Kategória</th><th class="n">Osôb</th><th>Účasť</th></tr></thead><tbody>${gs.map(g=>`<tr><td class="click" data-edit="guests:${esc(g.id)}" style="cursor:pointer">${dot(g)}<b style="font-weight:700">${esc(g.name)}</b>${tagChip(g)}<div style="font-size:13px;color:var(--mute)">${esc([g.role,String(g.group||'').slice(0,1)&&'Skupina '+String(g.group).slice(0,1),g.diet,g.stay==='Áno'?'ubytovanie':'',(D.tables.find(t=>t.id===g.table)||{}).name].filter(Boolean).join(' · '))}</div></td><td class="hide-s"><span class="pill" style="background:color-mix(in srgb,${gcol(g)[1]} 22%,transparent);color:var(--ink)">${dot(g)}${esc(gcol(g)[0])}</span></td><td class="n">${persons(g)}</td><td><select data-rsvp="${esc(g.id)}" aria-label="Účasť">${RSVP.map(r=>`<option${(g.rsvp||'Nepozvaný')===r?' selected':''}>${r}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`
+  ${all.length?`<div class="filters" style="align-items:center"><input class="search" id="gq" placeholder="Hľadať meno" value="${esc(F.gq)}"><select class="chip" data-gcat="1" aria-label="Kategória"><option value="">Všetky kategórie</option>${GC.map(c=>`<option${F.gside===c[0]?' selected':''}>${esc(c[0])}</option>`).join('')}</select><button class="chip${F.gqe?' on':''}" data-gqe="1" aria-pressed="${F.gqe}">${F.gqe?'Hotovo':'Upraviť v zozname'}</button></div>${F.gqe?`<datalist id="qetags">${TAGS.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`:''}
+  <div class="scroll"><table><thead><tr><th>Meno</th><th class="hide-s">Kategória</th><th class="n">Osôb</th><th>Účasť</th></tr></thead><tbody>${gs.map(g=>`<tr${F.gqe?' class="hasqe"':''}><td class="click" data-edit="guests:${esc(g.id)}" style="cursor:pointer">${dot(g)}<b style="font-weight:700">${esc(g.name)}</b>${tagChip(g)}<div style="font-size:13px;color:var(--mute)">${esc([g.role,String(g.group||'').slice(0,1)&&'Skupina '+String(g.group).slice(0,1),g.diet,g.stay==='Áno'?'ubytovanie':'',(D.tables.find(t=>t.id===g.table)||{}).name].filter(Boolean).join(' · '))}</div></td><td class="hide-s"><span class="pill" style="background:color-mix(in srgb,${gcol(g)[1]} 22%,transparent);color:var(--ink)">${dot(g)}${esc(gcol(g)[0])}</span></td><td class="n">${persons(g)}</td><td><select data-rsvp="${esc(g.id)}" aria-label="Účasť">${RSVP.map(r=>`<option${(g.rsvp||'Nepozvaný')===r?' selected':''}>${r}</option>`).join('')}</select></td></tr>${F.gqe?qeRow(g):''}`).join('')}</tbody></table></div>`
   :empty('Zoznam hostí je prázdny','Postup z plánu: každý spíše svoj zoznam, rozdeľte ho na A (rodina a najbližší), B (priatelia) a C (ak bude miesto), potom porovnajte A + B s kapacitou sály.','guests')}`;
 }
 function vPoznamky(){
@@ -1280,12 +1297,12 @@ function render(){
   if(view==='greta'&&loaded&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#gform')&&document.activeElement.type!=='radio'&&document.activeElement.tagName!=='SELECT'){const sm=document.getElementById('gsum');if(sm){sm.innerHTML=gSum();return}}
   if(!loaded){el.innerHTML=`<div class="msg">${err?esc(err):'Načítavam spoločné údaje…'}</div>`;return}
   const focus=document.activeElement&&document.activeElement.id==='gq';
-  const ae=document.activeElement,keep=ae&&['hs','nk','nks'].map(k=>ae.dataset&&ae.dataset[k]!=null?[k,ae.dataset[k]]:null).find(Boolean),selS=keep&&ae.selectionStart;
+  const ae=document.activeElement,keep=ae&&['hs','nk','nks','ge'].map(k=>ae.dataset&&ae.dataset[k]!=null?[k,ae.dataset[k]]:null).find(Boolean),selS=keep&&ae.selectionStart,keepV=keep&&ae.value;
   const dsc=[...document.querySelectorAll('.drawer')].map(x=>x.scrollTop);
   el.innerHTML=(F.imp||F.impBusy||F.impRes?impBox():'')+(F.qr?qrBox():'')+V[view]()+(F.fs&&view==='usadenie'?'':`<div class="foot">${LOCAL?'Lokálna verzia: údaje sú uložené len v tomto prehliadači na tomto zariadení. Do iného zariadenia ich prenesiete zálohou.':'Údaje sa ukladajú spoločne. Čo zmení Nikoletka alebo Dominik, uvidí druhý hneď.'+(window.SVADBA_USER?' Prihlásený: '+esc(window.SVADBA_USER)+' · <button class="linkbtn" data-chpw="1">Zmeniť heslo</button> · <button class="linkbtn" data-logout="1">Odhlásiť sa</button>':'')}<div class="bk"><button class="chip" data-exp="1">Stiahnuť zálohu dát (.json)</button><label class="chip">Nahrať zálohu zo súboru<input type="file" accept=".json,application/json" data-imp="1" hidden></label></div></div>`);
   document.querySelectorAll('.drawer').forEach((x,i)=>{x.scrollTop=dsc[i]||0});
   if(focus){const g=document.getElementById('gq');if(g){g.focus();g.setSelectionRange(g.value.length,g.value.length)}}
-  if(keep){const n=el.querySelector(`[data-${keep[0]}="${CSS.escape(keep[1])}"]`);if(n){n.focus();try{n.setSelectionRange(selS,selS)}catch(x){}}}
+  if(keep){const n=el.querySelector(`[data-${keep[0]}="${CSS.escape(keep[1])}"]`);if(n){if(keep[0]==='ge'&&n.tagName==='INPUT')n.value=keepV;n.focus();try{n.setSelectionRange(selS,selS)}catch(x){}}}
   if(F.qfocus){F.qfocus=false;const q=document.getElementById('qt');if(q)q.focus()}
   draw();
   const sv=document.getElementById('plan');if(sv)updLabels(sv);
@@ -1347,7 +1364,10 @@ el.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.tcat){F.tcat=t.value;render();return}
   if(t.dataset.gcat){F.gside=t.value;render();return}
   if(t.dataset.done){t.disabled=true;try{await db.collection('tasks').doc(t.dataset.done).update({done:t.checked})}catch(x){t.checked=!t.checked;t.disabled=false}}
-  if(t.dataset.rsvp){try{await db.collection('guests').doc(t.dataset.rsvp).update({rsvp:t.value})}catch(x){render()}}});
+  if(t.dataset.ge){guestQuickSave(t);return}
+  if(t.dataset.rsvp){const g=D.guests.find(x=>x.id===t.dataset.rsvp);if(g)g.rsvp=t.value;try{await db.collection('guests').doc(t.dataset.rsvp).update({rsvp:t.value})}catch(x){render()}}});
+el.addEventListener('click',e=>{const b=e.target.closest('[data-gqe]');if(!b)return;F.gqe=!F.gqe;try{localStorage.setItem('svadba-gqe',F.gqe?'1':'0')}catch(x){}render()});
+el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.ge&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur()}});
 el.addEventListener('input',e=>{if(e.target.id==='gq'){F.gq=e.target.value;render()}});
 
 /* ---------- data ---------- */
