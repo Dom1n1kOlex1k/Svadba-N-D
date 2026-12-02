@@ -172,6 +172,8 @@ td select{font:inherit;font-size:14px;border:1px solid var(--mist);border-radius
 .gtag{display:inline-block;font-size:12.5px;font-weight:700;line-height:1.3;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:1px;background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);white-space:nowrap}
 .gchip .gtag{margin-left:6px}
 
+.kmig{padding:14px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--warn) 40%,var(--mist));background:var(--card,var(--bg));margin:0 0 16px}.kmig p{margin:4px 0 10px;font-size:14px;color:var(--mute)}.kml{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 14px;margin:0 0 12px}.kml label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}.kml i{font-weight:400;font-style:normal;color:var(--mute);font-size:12px}.kml select{font:inherit;font-weight:400;font-size:16px;border:1px solid var(--mist);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.rqdel{font:600 13px Raleway,sans-serif;border:1px solid transparent;background:transparent;color:var(--warn);border-radius:999px;padding:7px 12px;min-height:36px;cursor:pointer;margin-left:auto}.rqdel:hover{border-color:currentColor}.rqdel.sure{background:var(--warn);color:#fff}
 .fsum{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute);padding:10px 14px;border-radius:14px;background:var(--soft);margin:0 0 10px}.fsum b{color:var(--ink)}.kpis.kf .num{color:var(--ink)}
 tr.hasqe td{border-bottom:0;padding-bottom:4px}tr.qe td{padding-top:2px;padding-bottom:12px}
 .qeg{display:flex;flex-wrap:wrap;gap:8px 10px;padding:8px 10px;border-radius:14px;background:var(--soft)}
@@ -349,7 +351,7 @@ function ageOf(g){const r=String(g.role||'').toLowerCase();if(/13\s*[–-]\s*18|
 function roleWithAge(role,band){const rest=String(role||'').replace(/(dieťa|mládež)(\s*,?\s*(do\s*)?\d{1,2}(\s*[–-]\s*\d{1,2})?\s*r\.?)?/gi,'').replace(/(do\s*)?\d{1,2}(\s*[–-]\s*\d{1,2})?\s*r\./gi,'').replace(/\s*[,·]\s*([,·]\s*)+/g,', ').replace(/^[\s,·]+|[\s,·]+$/g,'');return [AGEL[band]||'',rest].filter(Boolean).join(', ')}
 function qeRow(g){const id=esc(g.id),sel=(f,opts,cur,l,cls)=>`<label${cls?` class="${cls}"`:''}>${l}<select data-ge="${id}:${f}">${opts.map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
   const grp=GROUPS.find(x=>x===g.group)||(g.group?String(g.group):'');const gopts=[['','Bez skupiny'],...GROUPS.map(x=>[x,x.replace(' a najbližší','')]),...(grp&&!GROUPS.includes(grp)?[[grp,grp]]:[])];
-  return `<tr class="qe"><td colspan="4"><div class="qeg">${sel('cat',GCN,gcol(g)[0],'Kategória')}${sel('age',AGEB,ageOf(g),'Vek')}${sel('group',gopts,grp,'Skupina')}${sel('stay',['Nie','Áno'],g.stay==='Áno'?'Áno':'Nie','Ubytovanie')}
+  return `<tr class="qe"><td colspan="4"><div class="qeg">${sel('cat',g.cat==='Dieťa'?[['Dieťa','Dieťa (vyberte rodinu)'],...GCN]:GCN,gcol(g)[0],'Kategória')}${sel('age',AGEB,ageOf(g),'Vek')}${sel('group',gopts,grp,'Skupina')}${sel('stay',['Nie','Áno'],g.stay==='Áno'?'Áno':'Nie','Ubytovanie')}
   <label class="w2">Označenie<input data-ge="${id}:tag" list="qetags" value="${esc(g.tag||'')}" placeholder="napr. Krstná mama" autocomplete="off"></label><label class="w2">Strava / alergie<input data-ge="${id}:diet" value="${esc(g.diet||'')}" placeholder="napr. bezlepková" autocomplete="off"></label></div></td></tr>`}
 async function guestQuickSave(t){const[id,f]=t.dataset.ge.split(':'),g=D.guests.find(x=>x.id===id);if(!g||!db)return;const v=t.tagName==='INPUT'?t.value.trim():t.value,p={};
   if(f==='age'){p.role=roleWithAge(g.role,v);if(persons(g)<=1)p.kids=v?1:0}else p[f]=v;
@@ -357,7 +359,22 @@ async function guestQuickSave(t){const[id,f]=t.dataset.ge.split(':'),g=D.guests.
   try{await db.collection('guests').doc(id).update(p);toast('Uložené: '+g.name)}catch(x){toast('Uloženie sa nepodarilo.')}}
 const tagChip=g=>g.tag?`<span class="gtag">${esc(g.tag)}</span>`:'';
 const GC=[['Ženích','#2f5d50','#fff'],['Nevesta','#b48a3c','#fff'],['Rodina Dominika','#3b6ea5','#fff'],['Rodina Nikoletky','#b5546b','#fff'],['Kamaráti Dominika','#8db8e2','#1a1e1d'],['Kamaráti Nikoletky','#eeb0bd','#1a1e1d'],['Spoloční priatelia','#8a6fb0','#fff'],['Svedkovia a starejší','#c7782f','#fff'],['Dieťa','#ecc94b','#1a1e1d'],['Kolegovia','#7d8b6a','#fff'],['Iné','#a3aaa7','#1a1e1d']];
-const GCN=GC.map(c=>c[0]);
+const GCN=GC.map(c=>c[0]).filter(c=>c!=='Dieťa');/* Dieťa už nie je kategória: vek sa vedie zvlášť, kategória = rodina/strana */
+const isKid=g=>persons(g)<=1&&(num(g.kids)>0||!!ageOf(g)||g.cat==='Dieťa');
+const ageBand=g=>ageOf(g)||(isKid(g)?'kid':'');
+const AGEF=[['','Všetky veky'],['adult','Dospelí'],['kids','Deti a mládež'],['teen','Mládež 13–18'],['kid','Deti 4–12'],['baby','Deti 0–3']];
+const ageMatch=(g,f)=>!f||(f==='adult'?!ageBand(g):f==='kids'?!!ageBand(g):ageBand(g)===f);
+const surStem=n=>{const w=String(n||'').replace(/\(.*?\)/g,'').trim().split(/\s+/).filter(x=>!/^(ml|st)\.?$/i.test(x));const l=(w[w.length-1]||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return w.length>1?l.replace(/ova$/,''):''};
+function kidCatGuess(g){const ad=D.guests.filter(x=>x.id!==g.id&&x.cat&&x.cat!=='Dieťa'&&!isKid(x)&&GCN.includes(x.cat));const top=a=>{const m={};a.forEach(x=>m[x.cat]=(m[x.cat]||0)+1);return Object.keys(m).sort((p,q)=>m[q]-m[p])[0]||''};
+  const h=g.hh&&top(ad.filter(x=>hhId(x)===g.hh));if(h)return [h,'domácnosť'];const st=surStem(g.name);if(st.length>=3){const k=Math.min(5,st.length);const t=top(ad.filter(x=>{const o=surStem(x.name);return o.length>=3&&o.slice(0,Math.min(k,o.length))===st.slice(0,Math.min(k,o.length))}));if(t)return [t,'priezvisko']}return ['','']}
+function kidMigrate(){const ks=D.guests.filter(g=>g.cat==='Dieťa');if(!ks.length)return '';
+  return `<div class="kmig"><b>${ks.length} ${ks.length===1?'dieťa má':ks.length<5?'deti majú':'detí má'} kategóriu „Dieťa“ namiesto rodiny.</b><p>Kategória teraz znamená rodinu alebo stranu a vek sa vedie zvlášť. Priraďte deti k rodine, vek dieťaťa im zostane. Návrhy sú podľa domácnosti alebo priezviska, skontrolujte ich.</p>
+  <div class="kml">${ks.sort((a,b)=>String(a.name).localeCompare(String(b.name),'sk')).map(g=>{const[c,why]=kidCatGuess(g);return `<label><span>${esc(g.name)}${why?` <i>návrh podľa: ${why}</i>`:''}</span><select data-kmig="${esc(g.id)}"><option value="">Vyberte rodinu</option>${GCN.map(x=>`<option${x===c?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`}).join('')}</div>
+  <button class="btn" data-kmigok="1">Uložiť vybrané</button></div>`}
+async function kidMigrateSave(){const sels=[...el.querySelectorAll('[data-kmig]')].filter(x=>x.value);if(!sels.length){toast('Najprv vyberte rodinu aspoň pri jednom dieťati.');return}let ok=0;
+  for(const x of sels){const g=D.guests.find(y=>y.id===x.dataset.kmig);if(!g)continue;const p={cat:x.value};if(!ageOf(g))p.role=roleWithAge(g.role,'kid');if(persons(g)<=1)p.kids=1;
+    try{await db.collection('guests').doc(g.id).update(p);Object.assign(g,p);ok++}catch(e){}}
+  render();toast(ok===sels.length?`Presunuté: ${ok}`:`Presunuté ${ok} z ${sels.length}, zvyšok sa nepodarilo uložiť.`)}
 const gcol=g=>GC.find(c=>c[0]===g.cat)||GC[GC.length-1];
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
 const dot=g=>`<i class="gd" style="background:${gcol(g)[1]}"></i>`;
@@ -378,7 +395,7 @@ function localDb(seed){const KEY='svadba-local-v1';let st;try{st=JSON.parse(loca
   const emit=c=>{save();L.forEach(l=>{if(l.c===c)setTimeout(()=>l.cb(l.id?snapD(c,l.id):snapC(c)),0)})};
   const docRef=(c,id)=>({id,set:async d=>{col(c)[id]=JSON.parse(JSON.stringify(d));emit(c)},update:async d=>{col(c)[id]={...(col(c)[id]||{}),...JSON.parse(JSON.stringify(d))};emit(c)},delete:async()=>{delete col(c)[id];emit(c)},get:async()=>snapD(c,id),onSnapshot:cb=>{const l={c,id,cb};L.push(l);setTimeout(()=>cb(snapD(c,id)),0);return()=>L.splice(L.indexOf(l),1)}});
   return{collection:c=>({doc:id=>docRef(c,id||Math.random().toString(36).slice(2,12)),add:async d=>{const id=Math.random().toString(36).slice(2,12);await docRef(c,id).set(d);return{id}},onSnapshot:cb=>{const l={c,cb};L.push(l);setTimeout(()=>cb(snapC(c)),0);return()=>L.splice(L.indexOf(l),1)}}),doc:p=>{const[c,id]=p.split('/');return docRef(c,id)}}}
-const F={cam:null,task:'open',owner:'',vstat:'',gq:'',gside:'',sel:'',pick:'',kind:'',tcat:'',fs:false,sq:'',scat:'',gview:'',mode:'seat',drawer:false,imp:null,impName:'',gqe:(()=>{try{return localStorage.getItem('svadba-gqe')==='1'}catch(e){return false}})()};
+const F={gage:'',cam:null,task:'open',owner:'',vstat:'',gq:'',gside:'',sel:'',pick:'',kind:'',tcat:'',fs:false,sq:'',scat:'',gview:'',mode:'seat',drawer:false,imp:null,impName:'',gqe:(()=>{try{return localStorage.getItem('svadba-gqe')==='1'}catch(e){return false}})()};
 
 /* ---------- time band ---------- */
 const svg=document.getElementById('tl'),fig=document.getElementById('fig');
@@ -460,15 +477,15 @@ function vDodavatelia(){
 }
 function vHostia(){
   const every=D.guests,cap=num(D.settings.guestCap);let all=every;
-  if(F.gside)all=all.filter(g=>gcol(g)[0]===F.gside);if(F.gq){const q=F.gq.toLowerCase();all=all.filter(g=>(g.name+' '+(g.tag||'')+' '+(g.role||'')).toLowerCase().includes(q))}
+  if(F.gside)all=all.filter(g=>gcol(g)[0]===F.gside);if(F.gage)all=all.filter(g=>ageMatch(g,F.gage));if(F.gq){const q=F.gq.toLowerCase();all=all.filter(g=>(g.name+' '+(g.tag||'')+' '+(g.role||'')).toLowerCase().includes(q))}
   const filt=all!==every,sum=f=>all.filter(f).reduce((a,g)=>a+persons(g),0),totAll=every.filter(g=>g.rsvp!=='Nepríde').reduce((a,g)=>a+persons(g),0);
-  const tot=sum(g=>g.rsvp!=='Nepríde'),yes=sum(g=>g.rsvp==='Príde'),no=sum(g=>g.rsvp==='Nepríde'),kids=all.filter(g=>g.rsvp!=='Nepríde').reduce((a,g)=>a+Math.max(num(g.kids),persons(g)<=1&&(ageOf(g)||gcol(g)[0]==='Dieťa')?1:0),0);
+  const tot=sum(g=>g.rsvp!=='Nepríde'),yes=sum(g=>g.rsvp==='Príde'),no=sum(g=>g.rsvp==='Nepríde'),kids=all.filter(g=>g.rsvp!=='Nepríde').reduce((a,g)=>a+(persons(g)<=1?(isKid(g)?1:0):num(g.kids)),0);
   const grp=l=>sum(g=>String(g.group||'').startsWith(l)&&g.rsvp!=='Nepríde');
   let gs=all.slice().sort((a,b)=>String(a.group||'Z').localeCompare(String(b.group||'Z'))||String(a.name).localeCompare(String(b.name),'sk'));
   const chip=v=>'';
-  return `<div class="head"><h2>Hostia</h2><div style="display:flex;gap:10px;flex-wrap:wrap">${WEB?'<button class="btn ghost" data-rq="qr">QR kód pre hostí</button>':''}<button class="btn ghost" data-set="1">Kapacita sály</button><button class="btn" data-add="guests">Pridať hosťa</button></div></div>${WEB?rsvpPanel():''}
-  ${filt?`<div class="fsum"><span>Počty pre výber: <b>${esc([F.gside,F.gq&&'„'+F.gq+'“'].filter(Boolean).join(' · '))}</b> · ${all.length} ${all.length===1?'záznam':all.length<5&&all.length?'záznamy':'záznamov'} z celkových ${totAll} osôb</span><button class="linkbtn" data-gclr="1">Zrušiť filter</button></div>`:''}<div class="kpis${filt?' kf':''}"><div class="kpi"><div class="num">${tot}${cap&&!filt?' / '+cap:''}</div><p>${filt?'osôb vo výbere':'osôb na zozname'}${cap&&!filt&&tot>cap?' · nad kapacitou':''}</p></div><div class="kpi"><div class="num">${yes}</div><p>potvrdili účasť</p></div><div class="kpi"><div class="num">${no}</div><p>neprídu</p></div><div class="kpi"><div class="num">${grp('A')} · ${grp('B')} · ${grp('C')}</div><p>skupiny A · B · C</p></div><div class="kpi"><div class="num">${kids}</div><p>detí</p></div></div>
-  ${every.length?`<div class="filters" style="align-items:center"><input class="search" id="gq" placeholder="Hľadať meno" value="${esc(F.gq)}"><select class="chip" data-gcat="1" aria-label="Kategória"><option value="">Všetky kategórie</option>${GC.map(c=>`<option${F.gside===c[0]?' selected':''}>${esc(c[0])}</option>`).join('')}</select><button class="chip${F.gqe?' on':''}" data-gqe="1" aria-pressed="${F.gqe}">${F.gqe?'Hotovo':'Upraviť v zozname'}</button></div>${F.gqe?`<datalist id="qetags">${TAGS.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`:''}
+  return `<div class="head"><h2>Hostia</h2><div style="display:flex;gap:10px;flex-wrap:wrap">${WEB?'<button class="btn ghost" data-rq="qr">QR kód pre hostí</button>':''}<button class="btn ghost" data-set="1">Kapacita sály</button><button class="btn" data-add="guests">Pridať hosťa</button></div></div>${WEB?rsvpPanel():''}${kidMigrate()}
+  ${filt?`<div class="fsum"><span>Počty pre výber: <b>${esc([F.gside,F.gage&&AGEF.find(a=>a[0]===F.gage)[1],F.gq&&'„'+F.gq+'“'].filter(Boolean).join(' · '))}</b> · ${all.length} ${all.length===1?'záznam':all.length<5&&all.length?'záznamy':'záznamov'} z celkových ${totAll} osôb</span><button class="linkbtn" data-gclr="1">Zrušiť filter</button></div>`:''}<div class="kpis${filt?' kf':''}"><div class="kpi"><div class="num">${tot}${cap&&!filt?' / '+cap:''}</div><p>${filt?'osôb vo výbere':'osôb na zozname'}${cap&&!filt&&tot>cap?' · nad kapacitou':''}</p></div><div class="kpi"><div class="num">${yes}</div><p>potvrdili účasť</p></div><div class="kpi"><div class="num">${no}</div><p>neprídu</p></div><div class="kpi"><div class="num">${grp('A')} · ${grp('B')} · ${grp('C')}</div><p>skupiny A · B · C</p></div><div class="kpi"><div class="num">${kids}</div><p>detí</p></div></div>
+  ${every.length?`<div class="filters" style="align-items:center"><input class="search" id="gq" placeholder="Hľadať meno" value="${esc(F.gq)}"><select class="chip" data-gcat="1" aria-label="Kategória"><option value="">Všetky kategórie</option>${GC.filter(c=>c[0]!=='Dieťa'||F.gside==='Dieťa').map(c=>`<option${F.gside===c[0]?' selected':''}>${esc(c[0])}</option>`).join('')}</select><select class="chip" data-gage="1" aria-label="Vek">${AGEF.map(a=>`<option value="${a[0]}"${F.gage===a[0]?' selected':''}>${a[1]}</option>`).join('')}</select><button class="chip${F.gqe?' on':''}" data-gqe="1" aria-pressed="${F.gqe}">${F.gqe?'Hotovo':'Upraviť v zozname'}</button></div>${F.gqe?`<datalist id="qetags">${TAGS.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`:''}
   <div class="scroll"><table><thead><tr><th>Meno</th><th class="hide-s">Kategória</th><th class="n">Osôb</th><th>Účasť</th></tr></thead><tbody>${gs.length?'':`<tr><td colspan="4" style="color:var(--mute)">Výberu nezodpovedá žiadny hosť.</td></tr>`}${gs.map(g=>`<tr${F.gqe?' class="hasqe"':''}><td class="click" data-edit="guests:${esc(g.id)}" style="cursor:pointer">${dot(g)}<b style="font-weight:700">${esc(g.name)}</b>${tagChip(g)}<div style="font-size:13px;color:var(--mute)">${esc([g.role,String(g.group||'').slice(0,1)&&'Skupina '+String(g.group).slice(0,1),g.diet,g.stay==='Áno'?'ubytovanie':'',(D.tables.find(t=>t.id===g.table)||{}).name].filter(Boolean).join(' · '))}</div></td><td class="hide-s"><span class="pill" style="background:color-mix(in srgb,${gcol(g)[1]} 22%,transparent);color:var(--ink)">${dot(g)}${esc(gcol(g)[0])}</span></td><td class="n">${persons(g)}</td><td><select data-rsvp="${esc(g.id)}" aria-label="Účasť">${RSVP.map(r=>`<option${(g.rsvp||'Nepozvaný')===r?' selected':''}>${r}</option>`).join('')}</select></td></tr>${F.gqe?qeRow(g):''}`).join('')}</tbody></table></div>`
   :empty('Zoznam hostí je prázdny','Postup z plánu: každý spíše svoj zoznam, rozdeľte ho na A (rodina a najbližší), B (priatelia) a C (ak bude miesto), potom porovnajte A + B s kapacitou sály.','guests')}`;
 }
@@ -504,6 +521,7 @@ function rsvpExtra(r){const yes=r.attend==='yes',out=[];if(r.side&&SIDES[r.side]
   if(r.rideTo||r.rideHome)out.push('Odvoz: '+[r.rideTo&&'tam',r.rideHome&&'domov'].filter(Boolean).join(' aj '));
   if(r.transport==='yes')out.push('Potrebuje odvoz');
   if(r.song)out.push('Pesnička: '+r.song);if(r.contact)out.push('Kontakt: '+r.contact);if(r.message)out.push('Odkaz: „'+r.message+'“');return out}
+const rqDel=r=>`<button class="rqdel" data-rq="del" data-id="${esc(r.id)}" title="Vymaže len túto odpoveď, hostia v zozname zostanú">Vymazať</button>`;
 function rsvpPanel(){
   const nw=D.rsvp.filter(r=>r.status!=='done'&&r.status!=='skip').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   const old=D.rsvp.length-nw.length,code=D.settings.rsvpCode;
@@ -513,10 +531,10 @@ function rsvpPanel(){
     return `<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b>${att}${yes?`<span class="pill">${n} ${plOs(n)}${k?`, z toho ${k} ${k===1?'dieťa':'deti'}`:''}</span>`:''}<span class="when" style="font-size:13px;color:var(--mute)">${esc(String(r.at||'').replace('T',' '))}</span></div>
     ${yes&&ps.length?`<div class="det">${ps.map(p=>`<span>${esc(personLine(p))}</span>`).join('')}</div>`:''}
     <div class="det">${rsvpExtra(r).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
-    <div class="act"><select data-rqg="${esc(r.id)}" aria-label="Priradiť k hosťovi"><option value="">Pridať ako nového hosťa</option>${gopts.map(x=>`<option value="${esc(x.id)}"${x.id===g?' selected':''}>Doplniť k: ${esc(x.name)}</option>`).join('')}</select><button class="btn" data-rq="apply" data-id="${esc(r.id)}">${yes&&ps.length>1?`Uložiť ${ps.length} hostí`:'Uložiť do zoznamu'}</button><button class="btn ghost" data-rq="skip" data-id="${esc(r.id)}">Zahodiť</button></div></div>`};
+    <div class="act"><select data-rqg="${esc(r.id)}" aria-label="Priradiť k hosťovi"><option value="">Pridať ako nového hosťa</option>${gopts.map(x=>`<option value="${esc(x.id)}"${x.id===g?' selected':''}>Doplniť k: ${esc(x.name)}</option>`).join('')}</select><button class="btn" data-rq="apply" data-id="${esc(r.id)}">${yes&&ps.length>1?`Uložiť ${ps.length} hostí`:'Uložiť do zoznamu'}</button><button class="btn ghost" data-rq="skip" data-id="${esc(r.id)}">Zahodiť</button>${rqDel(r)}</div></div>`};
   if(!code&&!D.rsvp.length)return `<div class="rq"><h3>Odpovede hostí cez QR kód</h3><p class="rqs" style="margin:0">Hostia môžu potvrdiť účasť cez QR kód na oznámení. Kliknite na <b>QR kód pre hostí</b> a vytvorte ho.</p></div>`;
   return `<div class="rq"><h3>Odpovede hostí cez QR kód${nw.length?` · ${nw.length} ${nw.length===1?'nová':nw.length<5?'nové':'nových'}`:''}</h3><p class="rqs">${D.settings.rsvpOpen===false?'Formulár je zatvorený, hostia teraz nemôžu odpovedať. ':''}${nw.length?'Skontrolujte priradenie a uložte do zoznamu hostí.':'Žiadne nové odpovede.'}${old?` Spracované: ${old}. <button class="chip" data-rq="old">${F.rqOld?'Skryť':'Zobraziť'}</button>`:''}</p>
-  ${nw.map(item).join('')}${F.rqOld?D.rsvp.filter(r=>r.status==='done'||r.status==='skip').sort((a,b)=>String(b.at).localeCompare(String(a.at))).map(r=>`<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b><span class="pill">${r.status==='skip'?'Zahodené':'Uložené'}</span><span class="pill ${r.attend==='yes'?'ok':'no'}">${r.attend==='yes'?'Príde':'Nepríde'}</span><button class="chip" data-rq="undo" data-id="${esc(r.id)}">Vrátiť medzi nové</button></div></div>`).join(''):''}</div>`}
+  ${nw.map(item).join('')}${F.rqOld?D.rsvp.filter(r=>r.status==='done'||r.status==='skip').sort((a,b)=>String(b.at).localeCompare(String(a.at))).map(r=>`<div class="rqi"><div class="rqt"><b>${esc(r.name)}</b><span class="pill">${r.status==='skip'?'Zahodené':'Uložené'}</span><span class="pill ${r.attend==='yes'?'ok':'no'}">${r.attend==='yes'?'Príde':'Nepríde'}</span><button class="chip" data-rq="undo" data-id="${esc(r.id)}">Vrátiť medzi nové</button>${rqDel(r)}</div></div>`).join(''):''}</div>`}
 const ynSk=x=>x==='yes'?'áno':x==='?'?'zatiaľ nevieme':'nie';
 const personRole=p=>{const c=p.cat||(p.kid?'kid':'adult'),a=p.age!=null&&p.age!==''?p.age+' r.':'';return c==='kid'?'dieťa'+(a?' '+a:''):c==='teen'?(a?'mládež '+a:'13–18 r.'):''};
 const personNeeds=p=>Array.isArray(p.needs)&&p.needs.length?'Pre dieťa: '+p.needs.map(x=>NEEDS[x]||x).join(', '):'';
@@ -536,7 +554,7 @@ async function answerToGuests(r,gid,ext={}){
       const role=personRole(p0);if(role)p.role=role;const extra=[personNeeds(p0),...common].filter(Boolean).join('\n');
       let target=gid;
       if(gid){const g=D.guests.find(x=>x.id===gid);if(extra)p.note=[g&&g.note,src+' ('+day+'):\n'+extra].filter(Boolean).join('\n\n');await db.collection('guests').doc(gid).update(p)}
-      else{const ref=await db.collection('guests').add({name:r.name,stay:'Nie',...p,cat:p.kids&&man?'Dieťa':(cat||'Iné'),...own(0),note:extra?src+':\n'+extra:''});target=ref.id}
+      else{const ref=await db.collection('guests').add({name:r.name,stay:'Nie',...p,cat:cat||'Iné',...own(0),note:extra?src+':\n'+extra:''});target=ref.id}
       return [target]}
     // viac osôb: každá je samostatný hosť, spolu tvoria domácnosť (hh)
     const used=new Set(),ids=[];let hh='';
@@ -547,7 +565,7 @@ async function answerToGuests(r,gid,ext={}){
       const extra=[i===0?(man?'Spolu s: '+ps.slice(1).map(x=>x.name).join(', '):'Odpoveď za: '+ps.map(x=>x.name).join(', ')):'Prišiel/a s: '+ps[0].name,personNeeds(pp),...(i===0?common:[])].filter(Boolean).join('\n');
       if(g){used.add(g.id);if(!hh)hh=g.hh||g.id;p.hh=hh;p.note=[g.note,src+' ('+day+'):\n'+extra].filter(Boolean).join('\n\n');
         await db.collection('guests').doc(g.id).update(p);ids.push(g.id)}
-      else{const doc={name:i===0?r.name:pp.name,stay:'Nie',...p,cat:pp.cat==='kid'?'Dieťa':(cat||'Iné'),group:(i>0&&ids.length&&(D.guests.find(x=>x.id===ids[0])||{}).group)||'',...own(i),note:src+':\n'+extra};
+      else{const doc={name:i===0?r.name:pp.name,stay:'Nie',...p,cat:cat||'Iné',group:(i>0&&ids.length&&(D.guests.find(x=>x.id===ids[0])||{}).group)||'',...own(i),note:src+':\n'+extra};
         if(hh)doc.hh=hh;const ref=await db.collection('guests').add(doc);used.add(ref.id);if(!hh){hh=ref.id;await db.collection('guests').doc(ref.id).update({hh})}ids.push(ref.id)}}
     return ids}}
 /* ručné pridanie hosťa: rovnaké otázky ako formulár cez QR kód + vaše označenie */
@@ -599,7 +617,7 @@ async function splitGuest(id){const g=D.guests.find(x=>x.id===id);if(!g||!db)ret
   if(names.length&&normName(names[0]).join(' ')===normName(g.name).join(' '))names=names.slice(1);
   const hh=g.hh||g.id;let kidsLeft=num(g.kids);
   for(let i=0;i<n-1;i++){const isKid=kidsLeft>0&&i>=n-1-num(g.kids);if(isKid)kidsLeft--;
-    await db.collection('guests').add({name:names[i]||`${g.name} – sprievod ${i+1}`,count:1,kids:isKid?1:0,cat:isKid?'Dieťa':(g.cat||'Iné'),group:g.group||'',rsvp:g.rsvp||'Pozvaný',stay:g.stay||'Nie',hh,role:isKid?'dieťa':'',note:'Sprievod: '+g.name})}
+    await db.collection('guests').add({name:names[i]||`${g.name} – sprievod ${i+1}`,count:1,kids:isKid?1:0,cat:g.cat||'Iné',group:g.group||'',rsvp:g.rsvp||'Pozvaný',stay:g.stay||'Nie',hh,role:isKid?'dieťa':'',note:'Sprievod: '+g.name})}
   await db.collection('guests').doc(id).update({count:1,kids:0,hh});toast(`Rozdelené na ${n} samostatných hostí. Mená sprievodu si môžete upraviť.`)}
 let QRIMG='';
 async function qrLogo(){if(QRIMG)return QRIMG;try{const b=await (await fetch('icons/icon-512.png')).blob();QRIMG=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b)})}catch(e){QRIMG=''}if(F.qr)render();return QRIMG}
@@ -638,6 +656,8 @@ el.addEventListener('click',async e=>{const t=e.target.closest('[data-rq]');if(!
     const cfg={...(D.settings.rsvpCfg||{}),deadline:v('cf_deadline')};
     try{await db.doc('settings/main').update({rsvpCfg:cfg});toast('Nastavenie formulára je uložené.')}catch(x){toast('Nastavenie sa nepodarilo uložiť.')}render();return}
   if(a==='apply'){t.disabled=true;await rsvpApply(id);return}
+  if(a==='del'){if(!t.dataset.sure){t.dataset.sure=1;t.classList.add('sure');t.textContent='Naozaj vymazať?';clearTimeout(t._h);t._h=setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.classList.remove('sure');t.textContent='Vymazať'}},4000);return}
+    try{await db.collection('rsvp').doc(id).delete();D.rsvp=D.rsvp.filter(x=>x.id!==id);render();toast('Odpoveď je vymazaná. Hostia v zozname zostali.')}catch(x){toast('Vymazanie sa nepodarilo.');render()}return}
   if(a==='skip'){db.collection('rsvp').doc(id).update({status:'skip'}).catch(()=>toast('Nepodarilo sa uložiť.'));return}
   if(a==='undo'){db.collection('rsvp').doc(id).update({status:'new'}).catch(()=>{});return}});
 
@@ -970,7 +990,7 @@ function tablesSvg(ts){LBL=[];const a=ts.map(tableSvg).join('');return a+`<g cla
 function freeGuests(){const ids=new Set(D.tables.map(t=>t.id));return D.guests.filter(g=>g.rsvp!=='Nepríde'&&(!g.table||!ids.has(g.table)))}
 const gtext=g=>(g.name+' '+(g.tag||'')+' '+(g.role||'')).toLowerCase();
 const hhId=g=>g.hh||g.id;
-function hhMembers(h){const o=GCN;return D.guests.filter(g=>hhId(g)===h&&g.rsvp!=='Nepríde').sort((a,b)=>(gcol(a)[0]==='Dieťa')-(gcol(b)[0]==='Dieťa')||String(a.name).localeCompare(String(b.name),'sk'))}
+function hhMembers(h){const o=GCN;return D.guests.filter(g=>hhId(g)===h&&g.rsvp!=='Nepríde').sort((a,b)=>isKid(a)-isKid(b)||String(a.name).localeCompare(String(b.name),'sk'))}
 function hhPick(){if(!String(F.pick).startsWith('hh:'))return null;const m=hhMembers(F.pick.slice(3));return m.length?m:null}
 function gchipH(g){return `<button class="chip gchip${F.pick===g.id?' on':''}" draggable="true" data-pick="${esc(g.id)}">${dot(g)}${esc(g.name)}${persons(g)>1?` · ${persons(g)}`:''}${tagChip(g)}${g.role&&!g.tag?`<small>${esc(g.role)}</small>`:''}</button>`}
 function guestPanel(){const ok=D.guests.filter(x=>x.rsvp!=='Nepríde');let fr=freeGuests();const q=(F.sq||'').trim().toLowerCase();
@@ -1321,7 +1341,7 @@ function openForm(col,id){
   const v=k=>cur[k]??(id||isSet?'':defs[k]??'');
   const fld=f=>{const val=v(f.k);
     if(f.t==='check')return `<div class="f cb"><input type="checkbox" id="f_${f.k}" ${val?'checked':''}><label for="f_${f.k}">${f.l}</label></div>`;
-    const inp=f.t==='area'?`<textarea id="f_${f.k}">${esc(val)}</textarea>`:f.t==='select'?`<select id="f_${f.k}">${f.o.map(o=>`<option${val===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="f_${f.k}" type="${f.t==='number'?'text':f.t}" ${f.t==='number'?'inputmode="decimal"':''} value="${esc(val)}" ${f.req?'required':''}${f.dl?` list="dl_${f.k}" autocomplete="off"`:''}>${f.dl?`<datalist id="dl_${f.k}">${f.dl.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
+    const inp=f.t==='area'?`<textarea id="f_${f.k}">${esc(val)}</textarea>`:f.t==='select'?`<select id="f_${f.k}">${(val&&!f.o.includes(val)?[val,...f.o]:f.o).map(o=>`<option${val===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="f_${f.k}" type="${f.t==='number'?'text':f.t}" ${f.t==='number'?'inputmode="decimal"':''} value="${esc(val)}" ${f.req?'required':''}${f.dl?` list="dl_${f.k}" autocomplete="off"`:''}>${f.dl?`<datalist id="dl_${f.k}">${f.dl.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
     return `<div class="f"><label for="f_${f.k}">${f.l}</label>${inp}</div>`};
   let h='',fs=S[col].f;for(let i=0;i<fs.length;i++){if(fs[i].h&&fs[i+1]&&fs[i+1].h){h+=`<div class="two">${fld(fs[i])}${fld(fs[i+1])}</div>`;i++}else h+=fld(fs[i])}
   mod.innerHTML=`<div class="ov" id="ov"><form class="dlg" id="frm"><h3>${isSet?'Základné údaje':(id?'Upraviť ':'Pridať ')+S[col].name}</h3>${h}${col==='guests'&&id&&persons(cur)>1?`<div class="msg" style="margin-top:12px">Tento záznam má ${persons(cur)} osôb. Ak ich chcete usadiť každého zvlášť, rozdeľte ho. <button type="button" class="btn ghost" id="split" style="margin-top:8px">Rozdeliť na ${persons(cur)} samostatných hostí</button></div>`:''}<div class="acts"><div>${id?'<button type="button" class="btn del" id="del">Zmazať</button>':''}</div><div><button type="button" class="btn ghost" id="cancel">Zrušiť</button><button class="btn" type="submit">Uložiť</button></div></div><div id="ferr" class="msg" hidden></div></form></div>`;
@@ -1366,10 +1386,11 @@ el.addEventListener('click',e=>{const t=e.target.closest('[data-edit],[data-add]
 el.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.tcat){F.tcat=t.value;render();return}
   if(t.dataset.gcat){F.gside=t.value;render();return}
+  if(t.dataset.gage){F.gage=t.value;render();return}
   if(t.dataset.done){t.disabled=true;try{await db.collection('tasks').doc(t.dataset.done).update({done:t.checked})}catch(x){t.checked=!t.checked;t.disabled=false}}
   if(t.dataset.ge){guestQuickSave(t);return}
   if(t.dataset.rsvp){const g=D.guests.find(x=>x.id===t.dataset.rsvp);if(g)g.rsvp=t.value;try{await db.collection('guests').doc(t.dataset.rsvp).update({rsvp:t.value})}catch(x){render()}}});
-el.addEventListener('click',e=>{if(e.target.closest('[data-gclr]')){F.gside='';F.gq='';render();return}const b=e.target.closest('[data-gqe]');if(!b)return;F.gqe=!F.gqe;try{localStorage.setItem('svadba-gqe',F.gqe?'1':'0')}catch(x){}render()});
+el.addEventListener('click',e=>{if(e.target.closest('[data-gclr]')){F.gside='';F.gq='';F.gage='';render();return}if(e.target.closest('[data-kmigok]')){kidMigrateSave();return}const b=e.target.closest('[data-gqe]');if(!b)return;F.gqe=!F.gqe;try{localStorage.setItem('svadba-gqe',F.gqe?'1':'0')}catch(x){}render()});
 el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.ge&&e.target.tagName==='INPUT'){e.preventDefault();e.target.blur()}});
 el.addEventListener('input',e=>{if(e.target.id==='gq'){F.gq=e.target.value;render()}});
 
