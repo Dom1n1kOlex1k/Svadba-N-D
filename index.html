@@ -346,7 +346,7 @@ const CATS=['Obrad','Hostina','Hostia','Rozpočet','Foto a video','Hudba','Oble�
 const VTYPES=['Obrad','Hostina','Fotograf','Kameraman','Hudba','Kvety a výzdoba','Torta a zákusky','Šaty','Oblek','Obrúčky','Vlasy a líčenie','Doprava','Oznámenia','Koordinátor','Ubytovanie','Iné'];
 const VSTAT=['Zisťujeme','Oslovený','Máme ponuku','Rezervované','Zamietnuté'];
 const RSVP=['Nepozvaný','Pozvaný','Príde','Nepríde'];
-const TAGS=['Otec ženícha','Mama ženícha','Otec nevesty','Mama nevesty','Svedok','Svedkyňa','Starejší','Starejšia','Krstný otec','Krstná mama','Starí rodičia','Brat ženícha','Sestra ženícha','Brat nevesty','Sestra nevesty','Kamarát ženícha','Kamarátka nevesty','Kolega','Hudba / DJ','Fotograf'];
+const TAGS=['Otec ženícha','Mama ženícha','Otec nevesty','Mama nevesty','Svedok','Svedkyňa','Starejší','Starejšia','Krstný otec','Krstná mama','Starí rodičia','Brat ženícha','Sestra ženícha','Brat nevesty','Sestra nevesty','Ujo ženícha','Teta ženícha','Ujo nevesty','Teta nevesty','Bratranec ženícha','Sesternica ženícha','Bratranec nevesty','Sesternica nevesty','Dedo','Babka','Synovec','Neter','Švagor','Švagriná','Krstný syn','Krstná dcéra','Kamarát ženícha','Kamarátka nevesty','Kolega','Hudba / DJ','Fotograf'];
 const AGEB=[['','Dospelý'],['teen','Mládež 13–18 r.'],['kid','Dieťa 4–12 r.'],['baby','Dieťa 0–3 r.']],AGEL={teen:'13–18 r.',kid:'dieťa 4–12 r.',baby:'dieťa 0–3 r.'};
 const GROUPS=['A – rodina a najbližší','B – priatelia','C – ak bude miesto'];
 function ageOf(g){const r=String(g.role||'').toLowerCase();if(/13\s*[–-]\s*18|mládež/.test(r))return 'teen';if(/0\s*[–-]\s*3|do\s*3\s*r/.test(r))return 'baby';const m=r.match(/dieťa\D{0,4}(\d{1,2})\s*r/);if(m)return +m[1]<=3?'baby':+m[1]>=13?'teen':'kid';if(/dieťa/.test(r))return 'kid';return ''}
