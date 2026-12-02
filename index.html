@@ -361,7 +361,7 @@ async function guestQuickSave(t){const[id,f]=t.dataset.ge.split(':'),g=D.guests.
   if(Object.keys(p).every(k=>(g[k]??'')===p[k]))return;Object.assign(g,p);render();
   try{await db.collection('guests').doc(id).update(p);toast('Uložené: '+g.name)}catch(x){toast('Uloženie sa nepodarilo.')}}
 const tagChip=g=>g.tag?`<span class="gtag">${esc(g.tag)}</span>`:'';
-const GC=[['Ženích','#2f5d50','#fff'],['Nevesta','#b48a3c','#fff'],['Rodina Dominika','#3b6ea5','#fff'],['Rodina Nikoletky','#b5546b','#fff'],['Kamaráti Dominika','#8db8e2','#1a1e1d'],['Kamaráti Nikoletky','#eeb0bd','#1a1e1d'],['Spoloční priatelia','#8a6fb0','#fff'],['Svedkovia a starejší','#c7782f','#fff'],['Dieťa','#ecc94b','#1a1e1d'],['Kolegovia','#7d8b6a','#fff'],['Iné','#a3aaa7','#1a1e1d']];
+const GC=[['Ženích','#2f5d50','#fff'],['Nevesta','#b48a3c','#fff'],['Rodina Dominika','#3b6ea5','#fff'],['Rodina Nikoletky','#b5546b','#fff'],['Kamaráti Dominika','#8db8e2','#1a1e1d'],['Kamaráti Nikoletky','#eeb0bd','#1a1e1d'],['Spoloční priatelia','#8a6fb0','#fff'],['Svedkovia a starejší','#c7782f','#fff'],['Dieťa','#ecc94b','#1a1e1d'],['Kolegovia','#7d8b6a','#fff'],['Partner / partnerka','#3c9a8f','#fff'],['Sused / suseda','#9c6b4e','#fff'],['Iné','#a3aaa7','#1a1e1d']];
 const GCN=GC.map(c=>c[0]).filter(c=>c!=='Dieťa');/* Dieťa už nie je kategória: vek sa vedie zvlášť, kategória = rodina/strana */
 const isKid=g=>persons(g)<=1&&(num(g.kids)>0||!!ageOf(g)||g.cat==='Dieťa');
 const ageBand=g=>ageOf(g)||(isKid(g)?'kid':'');
