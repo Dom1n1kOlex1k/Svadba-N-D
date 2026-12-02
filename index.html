@@ -1044,21 +1044,103 @@ function seatedList(){const ids=new Set(D.tables.filter(t=>t.shape!=='zone').map
 function tablesSorted(){return D.tables.filter(t=>t.shape!=='zone'&&atTable(t.id).length).sort((a,b)=>(b.shape==='head')-(a.shape==='head')||String(a.name).localeCompare(String(b.name),'sk',{numeric:true}))}
 const pName=g=>esc(g.name)+(persons(g)>1?` <span class="pp">+${persons(g)-1}</span>`:'');
 const seatRows=t=>atTable(t.id).map(g=>[g,seatOf(g)]).sort((a,b)=>(a[1]??99)-(b[1]??99)).map(x=>x[0]);
-function printDoc(kind){const css=`#psheet{font-family:Raleway,sans-serif;color:#1a1e1d}#psheet h1{font:400 30pt 'Bodoni Moda',serif;text-align:center;margin:0 0 4pt}#psheet .sub{text-align:center;font-size:11pt;color:#555;margin:0 0 14pt}#psheet .pp{color:#777;font-size:.85em}
-  #psheet .abc{columns:3;column-gap:16pt;font-size:11.5pt}#psheet .abc div{break-inside:avoid;display:flex;justify-content:space-between;gap:8pt;border-bottom:.5pt dotted #bbb;padding:3pt 0}#psheet .abc b{font-weight:700;white-space:nowrap}#psheet .abc .L{font:600 15pt 'Bodoni Moda',serif;border:0;padding:8pt 0 2pt;color:#5b7169;break-after:avoid;break-inside:avoid}
-  #psheet .tl{columns:3;column-gap:18pt}#psheet .tl section{break-inside:avoid;margin:0 0 12pt}#psheet .tl h2{font:600 15pt 'Bodoni Moda',serif;margin:0 0 3pt;border-bottom:1pt solid #5b7169}#psheet .tl ol{margin:0;padding-left:16pt;font-size:11pt}
-  #psheet .cards{display:grid;grid-template-columns:1fr 1fr;gap:10mm}#psheet .card2{break-inside:avoid;border:1pt solid #c9cfcc;border-radius:4mm;padding:9mm 8mm;min-height:120mm;text-align:center}#psheet .card2 h2{font:400 32pt 'Bodoni Moda',serif;margin:0 0 6mm}#psheet .card2 ul{list-style:none;margin:0;padding:0;font-size:13pt;line-height:1.7}
-  #psheet .names{display:grid;grid-template-columns:1fr 1fr;gap:0}#psheet .tent{break-inside:avoid;height:62mm;border:.5pt dashed #bbb;display:flex;flex-direction:column}#psheet .tent>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}#psheet .tent .top{transform:rotate(180deg);border-bottom:.5pt dotted #ccc}#psheet .tent b{font:400 22pt 'Bodoni Moda',serif}#psheet .tent small{font-size:10pt;color:#5b7169;margin-top:2mm;letter-spacing:.08em;text-transform:uppercase}`;
-  const head=(t,sub)=>`<h1>${t}</h1><p class="sub">${sub}</p>`,W='Nikoletka & Dominik · 9. 9. 2028';let h='';
-  if(kind==='abc'){const l=seatedList().sort(bySurname);let last='';h=head('Zasadací poriadok',W)+`<div class="abc">${l.map(g=>{const L=surname(g.name).charAt(0).toUpperCase(),t=D.tables.find(x=>x.id===g.table);const x=(L!==last?`<div class="L">${esc(L)}</div>`:'')+`<div><span>${pName(g)}</span><b>${esc(tname(t))}</b></div>`;last=L;return x}).join('')}</div>`}
-  else if(kind==='tables')h=head('Stoly a hostia',W)+`<div class="tl">${tablesSorted().map(t=>`<section><h2>${esc(tname(t))}</h2><ol>${seatRows(t).map(g=>`<li>${pName(g)}</li>`).join('')}</ol></section>`).join('')}</div>`;
-  else if(kind==='cards')h=`<div class="cards">${tablesSorted().map(t=>`<div class="card2"><h2>${esc(tname(t))}</h2><ul>${seatRows(t).map(g=>`<li>${pName(g)}</li>`).join('')}</ul></div>`).join('')}</div>`;
-  else if(kind==='names'){const l=tablesSorted().flatMap(t=>seatRows(t).map(g=>[g,t]));h=`<div class="names">${l.map(([g,t])=>`<div class="tent"><div class="top"></div><div><b>${esc(g.name)}</b><small>${esc(tname(t))}</small></div></div>`).join('')}</div>`}
+/* Tlačové výstupy: jednotný svadobný štýl (biely papier, zlatý rámik, eukalyptus, monogram vo venčeku). */
+const PR={gold:'#b08d4a',sage:'#5b7169',ink:'#2b302e',leaf:['#8ea597','#6e8a7c','#a8bcb0','#7f998b','#5f7a6c']};
+function prRand(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+/* vetvička eukalyptu s bielymi ružami; dĺžka L, smer doprava, ohyb do strany */
+function prSprig(L,seed,roses){const r=prRand(seed),P=[];let s='';const pts=[];for(let i=0;i<=20;i++){const t=i/20;pts.push([t*L,Math.sin(t*2.6)*L*.08*(1-t*.3)])}
+  s+=`<path d="M${pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')}" fill="none" stroke="#7d6a55" stroke-width="${(L/180).toFixed(2)}" stroke-linecap="round"/>`;
+  for(let i=2;i<=19;i++){const t=i/20,[x,y]=pts[i],side=i%2?1:-1,sz=L*(.075-.035*t)*(.85+r()*.3),ang=side*(55+r()*25),c=PR.leaf[Math.floor(r()*PR.leaf.length)];
+    const sx=x+Math.cos(ang*Math.PI/180)*sz*.9,sy=y+Math.sin(ang*Math.PI/180)*sz*.9;
+    s+=`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#7d6a55" stroke-width="${(L/320).toFixed(2)}"/>`;
+    s+=`<ellipse cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" rx="${sz.toFixed(1)}" ry="${(sz*.86).toFixed(1)}" transform="rotate(${ang.toFixed(0)} ${sx.toFixed(1)} ${sy.toFixed(1)})" fill="${c}" fill-opacity="${(.78+r()*.2).toFixed(2)}"/>`;
+    s+=`<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} l${(Math.cos(ang*Math.PI/180)*sz*.7).toFixed(1)} ${(Math.sin(ang*Math.PI/180)*sz*.7).toFixed(1)}" stroke="#fff" stroke-opacity=".35" stroke-width="${(L/400).toFixed(2)}"/>`}
+  (roses||[]).forEach(([t,rs])=>{const[x,y]=pts[Math.round(t*20)],R=L*rs;s+=prRose(x,y,R)});
+  return s}
+function prRose(x,y,R){let s=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="${R.toFixed(1)}" fill="#fbf8f2" stroke="#e3d8c3" stroke-width="${(R/14).toFixed(2)}"/>`;
+  for(let k=0;k<5;k++){const a=k*72;s+=`<path d="M0 ${(-R*.95).toFixed(1)} Q${(R*.9).toFixed(1)} ${(-R*.6).toFixed(1)} ${(R*.55).toFixed(1)} 0" transform="rotate(${a})" fill="none" stroke="#e6dcc8" stroke-width="${(R/16).toFixed(2)}"/>`}
+  s+=`<path d="M${(-R*.45).toFixed(1)} 0 A${(R*.45).toFixed(1)} ${(R*.45).toFixed(1)} 0 1 1 ${(R*.2).toFixed(1)} ${(R*.4).toFixed(1)} M${(-R*.2).toFixed(1)} 0 A${(R*.22).toFixed(1)} ${(R*.22).toFixed(1)} 0 1 1 ${(R*.1).toFixed(1)} ${(R*.2).toFixed(1)}" fill="none" stroke="#dccfb5" stroke-width="${(R/14).toFixed(2)}" stroke-linecap="round"/><circle r="${(R*.1).toFixed(1)}" fill="#efe3c6"/></g>`;return s}
+/* rohová kytica: dve vetvičky + ruže, kreslené v štvorci 100×100 z rohu (0,0) */
+function prCorner(seed,big){const r=big?1:.8;return `<svg viewBox="-10 -10 120 120" class="corner" aria-hidden="true">
+  <g transform="rotate(8)">${prSprig(105*r,seed,[[.12,.11]])}</g><g transform="rotate(62)">${prSprig(92*r,seed+7,[[.18,.085]])}</g><g transform="rotate(34)">${prSprig(70*r,seed+3,[])}</g>${prRose(14,12,13)}${prRose(30,6,8)}</svg>`}
+function prArc(cx,cy,R,a0,a1,seed){const r=prRand(seed),rad=d=>d*Math.PI/180,pt=(d,rr)=>[cx+Math.cos(rad(d))*rr,cy+Math.sin(rad(d))*rr];const [x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R);
+  let s=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 ${a1>a0?1:0} ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="#7d6a55" stroke-width=".9"/>`;const n=Math.round(Math.abs(a1-a0)/7);
+  for(let i=1;i<=n;i++){const t=i/n,d=a0+(a1-a0)*t,side=i%2?1:-1,sz=(9-4*t)*(.85+r()*.3),dir=d+(a1>a0?90:-90)-side*50,[bx,by]=pt(d,R),lx=bx+Math.cos(rad(dir))*sz,ly=by+Math.sin(rad(dir))*sz,c=PR.leaf[Math.floor(r()*PR.leaf.length)];
+    s+=`<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="#7d6a55" stroke-width=".5"/><ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="${sz.toFixed(1)}" ry="${(sz*.85).toFixed(1)}" transform="rotate(${dir.toFixed(0)} ${lx.toFixed(1)} ${ly.toFixed(1)})" fill="${c}" fill-opacity=".9"/>`}
+  return s}
+function prMono(size){return `<svg viewBox="0 0 200 200" class="mono" style="width:${size}" aria-hidden="true">
+  <circle cx="100" cy="100" r="72" fill="none" stroke="${PR.gold}" stroke-width="1.4"/><circle cx="100" cy="100" r="67.5" fill="none" stroke="${PR.gold}" stroke-width=".6"/>
+  ${prArc(100,100,74,95,195,11)}${prArc(100,100,74,85,20,23)}${prArc(100,100,74,-75,-20,31)}${prRose(62,163,9)}${prRose(78,172,6)}${prRose(150,48,7)}
+  <text x="100" y="121" text-anchor="middle" font-family="'Great Vibes',cursive" font-size="64" fill="${PR.gold}">N<tspan font-size="36" dx="1" dy="-6">&amp;</tspan><tspan dx="1" dy="6">D</tspan></text></svg>`}
+const PR_W='9 · 9 · 2028',PR_N='Nikoletka &amp; Dominik';
+function prFrame(){return `<div class="fr"></div><div class="fr2"></div>`}
+function prTableTitle(t){const n=tname(t),m=/^st[oô]l\s*(\d+)$/i.exec(n.trim());return m?{num:m[1],label:'Stôl'}:{num:'',label:n}}
+function prPage(inner,cls){return `<section class="pg ${cls||''}">${prFrame()}<div class="c tr">${prCorner(5,1)}</div><div class="c bl">${prCorner(17,1)}</div>${inner}</section>`}
+function prHeader(title){return `<div class="ph">${prMono('36mm')}<h1>${title}</h1><p class="d">${PR_N} · ${PR_W}</p><div class="rule"><i></i><b>✦</b><i></i></div></div>`}
+function printDoc(kind){
+  const css=`@page{size:A4;margin:0}
+  #psheet{font-family:'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;color:${PR.ink};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #psheet .pg{width:210mm;height:296.5mm;position:relative;overflow:hidden;break-after:page;page-break-after:always;background:#fff;box-sizing:border-box;padding:22mm 24mm 20mm}
+  #psheet .pg:last-child{break-after:auto;page-break-after:auto}
+  #psheet .fr{position:absolute;inset:9mm;border:.5mm solid ${PR.gold}}#psheet .fr2{position:absolute;inset:10.6mm;border:.2mm solid ${PR.gold}}
+  #psheet .c{position:absolute;width:50mm;height:50mm;pointer-events:none}#psheet .c svg{width:100%;height:100%}
+  #psheet .c.tr{top:2mm;right:2mm;transform:scaleX(-1)}#psheet .c.bl{bottom:2mm;left:2mm;transform:scaleY(-1)}
+  #psheet .ph{text-align:center;margin-bottom:6mm}#psheet .mono{display:block;margin:0 auto 1mm}
+  #psheet h1{font:400 40pt 'Great Vibes',cursive;color:${PR.gold};margin:0;line-height:1.05}
+  #psheet .d{font:600 9.5pt 'Cormorant Garamond',serif;letter-spacing:.32em;text-transform:uppercase;color:${PR.sage};margin:2mm 0 0}
+  #psheet .rule{display:flex;align-items:center;gap:3mm;justify-content:center;margin:4mm auto 0;width:70mm;color:${PR.gold};font-size:8pt}#psheet .rule i{flex:1;height:.25mm;background:${PR.gold}}
+  #psheet .pp{color:${PR.sage};font-size:.8em;margin-left:1mm}
+  #psheet .abc{display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,1fr);column-gap:8mm;font-size:12pt}
+  #psheet .abc>div{display:flex;align-items:baseline;gap:2mm;height:6.6mm;white-space:nowrap}#psheet .abc .nm{overflow:hidden;text-overflow:ellipsis}#psheet .abc .dots{flex:1;border-bottom:.3mm dotted #c9bfa9;transform:translateY(-1mm)}
+  #psheet .abc .tb{font-weight:700;color:${PR.sage};letter-spacing:.02em}
+  #psheet .abc .L{font:400 18pt 'Great Vibes',cursive;color:${PR.gold}}
+  #psheet .tl{display:grid;grid-template-columns:repeat(3,1fr);column-gap:8mm;align-items:start}#psheet .tl .col{display:flex;flex-direction:column}
+  #psheet .tl section{margin:0 0 5mm;text-align:center}#psheet .tl h2{font:400 21pt 'Great Vibes',cursive;color:${PR.gold};margin:0;line-height:1.1;height:9mm}#psheet .tl h2 b{font:500 17pt 'Cormorant Garamond',serif;color:${PR.gold}}
+  #psheet .tl ul{list-style:none;margin:1mm 0 0;padding:1.5mm 0 0;border-top:.25mm solid #e2d6bd;font-size:11.5pt;line-height:5.6mm}
+  #psheet .half{height:148.25mm;position:relative;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18mm 26mm}
+  #psheet .half+.half{border-top:.2mm dashed #d8d8d8}
+  #psheet .half .fr{inset:8mm}#psheet .half .fr2{inset:9.6mm}#psheet .half .c{width:48mm;height:48mm}
+  #psheet .tlab{font:600 11pt 'Cormorant Garamond',serif;letter-spacing:.5em;text-transform:uppercase;color:${PR.sage};margin:0 0 -2mm}
+  #psheet .tnum{font:500 76pt/1 'Cormorant Garamond',serif;color:${PR.ink}}#psheet .tname{font:400 44pt/1.1 'Great Vibes',cursive;color:${PR.gold}}
+  #psheet .half ul{list-style:none;margin:4mm 0 0;padding:0;font-size:15pt;line-height:7.2mm;columns:2;column-gap:10mm;max-width:150mm}#psheet .half ul.one{columns:1}
+  #psheet .names{display:grid;grid-template-columns:105mm 105mm;grid-template-rows:repeat(4,74.1mm)}
+  #psheet .tent{position:relative;overflow:hidden;border:.15mm dashed #dcdcdc;box-sizing:border-box;display:grid;grid-template-rows:1fr 1fr}
+  #psheet .tent>div{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+  #psheet .tent .top{transform:rotate(180deg)}#psheet .tent .fold{position:absolute;left:4mm;right:4mm;top:50%;border-top:.15mm dotted #cfcfcf}
+  #psheet .tent b{font:400 24pt/1 'Great Vibes',cursive;color:${PR.gold};font-weight:400;padding:0 8mm;text-align:center}
+  #psheet .tent small{font:600 8pt 'Cormorant Garamond',serif;letter-spacing:.35em;text-transform:uppercase;color:${PR.sage};margin-top:2.5mm}
+  #psheet .pg *{font-variant-numeric:lining-nums!important}
+  #psheet .tent .sp{position:absolute;width:20mm;height:20mm;bottom:1mm;right:1mm;transform:scaleX(-1)}#psheet .tent .sp2{position:absolute;width:20mm;height:20mm;top:1mm;left:1mm;transform:scaleY(-1)}`;
+  let h='';
+  if(kind==='abc'){
+    const l=seatedList().sort(bySurname),items=[];let last='';
+    for(const g of l){const L=surname(g.name).charAt(0).toUpperCase(),t=D.tables.find(x=>x.id===g.table);if(L!==last){items.push(`<div class="L">${esc(L)}</div>`);last=L}items.push(`<div><span class="nm">${pName(g)}</span><span class="dots"></span><span class="tb">${esc(tname(t))}</span></div>`)}
+    const R1=26,R=35,pages=[];let i=0,first=true;while(i<items.length||first){const cap=(first?R1:R)*3;let chunk=items.slice(i,i+cap);
+      if(chunk.length&&/class="L"/.test(chunk[chunk.length-1])&&i+cap<items.length)chunk=chunk.slice(0,-1);i+=chunk.length;
+      const rows=first?R1:R;pages.push(prPage((first?prHeader('Zasadací poriadok'):'')+`<div class="abc" style="grid-template-rows:repeat(${rows},6.6mm)">${chunk.join('')}</div>`));first=false;if(!chunk.length)break}
+    h=pages.join('')}
+  else if(kind==='tables'){
+    const ts=tablesSorted(),blocks=ts.map(t=>{const T=prTableTitle(t),rows=seatRows(t);return{n:rows.length+3,html:`<section><h2>${T.num?`Stôl <b>${T.num}</b>`:esc(T.label)}</h2><ul>${rows.map(g=>`<li>${pName(g)}</li>`).join('')}</ul></section>`}});
+    const pages=[];let cur=[[],[],[]],used=[0,0,0],first=true,cap=()=>first?36:46;
+    const flush=()=>{pages.push(prPage((first?prHeader('Stoly a hostia'):'')+`<div class="tl">${cur.map(c=>`<div class="col">${c.join('')}</div>`).join('')}</div>`));first=false;cur=[[],[],[]];used=[0,0,0]};
+    for(const b of blocks){let k=used.findIndex(u=>u+b.n<=cap());if(k<0){flush();k=0}cur[k].push(b.html);used[k]+=b.n}
+    flush();h=pages.join('')}
+  else if(kind==='cards'){
+    const ts=tablesSorted(),cards=ts.map((t,i)=>{const T=prTableTitle(t),rows=seatRows(t);return `<div class="half">${prFrame()}<div class="c tr">${prCorner(5+i,0)}</div><div class="c bl">${prCorner(17+i,0)}</div>
+      ${T.num?`<p class="tlab">Stôl</p><div class="tnum">${T.num}</div>`:`<div class="tname">${esc(T.label)}</div>`}<div class="rule"><i></i><b>✦</b><i></i></div><ul class="${rows.length<=6?'one':''}">${rows.map(g=>`<li>${pName(g)}</li>`).join('')}</ul></div>`});
+    for(let i=0;i<cards.length;i+=2)h+=`<section class="pg" style="padding:0">${cards[i]}${cards[i+1]||''}</section>`}
+  else if(kind==='names'){
+    const l=tablesSorted().flatMap(t=>seatRows(t).map(g=>[g,t]));
+    const tent=([g,t],i)=>`<div class="tent"><div class="top"><b>${esc(g.name)}</b><small>${esc(tname(t))}</small><div class="sp">${prCorner(40+i,0)}</div></div><div><b>${esc(g.name)}</b><small>${esc(tname(t))}</small><div class="sp">${prCorner(60+i,0)}</div></div><span class="fold"></span></div>`;
+    for(let i=0;i<l.length;i+=8)h+=`<section class="pg" style="padding:0"><div class="names">${l.slice(i,i+8).map((x,j)=>tent(x,i+j)).join('')}</div></section>`}
   let ps=document.getElementById('psheet');if(!ps){ps=document.createElement('div');ps.id='psheet';document.body.appendChild(ps)}
+  if(!document.getElementById('prfonts')){const k=document.createElement('link');k.id='prfonts';k.rel='stylesheet';k.href='https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap';document.head.appendChild(k)}
   ps.innerHTML=`<style>${css}</style>${h}`;document.body.classList.add('psh');printDoc.t=Date.now();
-  const go=()=>{try{window.print()}catch(e){}};(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(go,50))}
+  const go=()=>{try{window.print()}catch(e){}};const fl=document.fonts&&document.fonts.load?Promise.all(["40px 'Great Vibes'","12pt 'Cormorant Garamond'","bold 12pt 'Cormorant Garamond'"].map(f=>document.fonts.load(f,'ŽčľáNnD'))).catch(()=>{}):Promise.resolve();
+  Promise.race([fl,new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(go,80))}
 /* Triedu psh nedávame preč pri afterprint (iOS ho pošle skôr, než sa tlačí), ale až pri ďalšom ťuknutí do stránky. */
-addEventListener('pointerdown',()=>{if(document.body.classList.contains('psh')&&Date.now()-(printDoc.t||0)>1500)document.body.classList.remove('psh')},true);
+function prClear(){document.body.classList.remove('psh');const p=document.getElementById('psheet');if(p)p.innerHTML=''}
+addEventListener('pointerdown',()=>{if(document.body.classList.contains('psh')&&Date.now()-(printDoc.t||0)>1500)prClear()},true);
 function exportCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Meno','Stôl','Miesto','Skupina','Označenie','Osôb']];
   for(const g of seatedList().sort(bySurname)){const t=D.tables.find(x=>x.id===g.table),si=seatOf(g);rows.push([g.name,tname(t),si!=null?si+1:'',gcol(g)[0],g.tag||'',persons(g)])}
   for(const g of freeGuests().sort(bySurname))rows.push([g.name,'neusadený','',gcol(g)[0],g.tag||'',persons(g)]);
@@ -1235,7 +1317,7 @@ function openForm(col,id){
 addEventListener('keydown',e=>{if(e.key==='Escape'&&mod.innerHTML)mod.innerHTML=''});
 el.addEventListener('change',async e=>{const h=e.target.dataset.hs;if(!h||!db)return;const[id,f]=h.split(':');let v=e.target.value.trim();if(f==='time'){const m=v.replace('.',':').match(/^(\d{1,2})(?::?(\d{2}))?$/);if(m)v=String(Math.min(23,+m[1])).padStart(2,'0')+':'+(m[2]||'00')}const r=D.schedule.find(x=>x.id===id);if(r)r[f]=v;try{await db.collection('schedule').doc(id).update({[f]:v})}catch(x){render()}});
 el.addEventListener('click',async e=>{const t=e.target.closest('[data-hadd],[data-hdel],[data-hseed],[data-hprint]');if(!t||!db)return;const d=t.dataset;
-  if(d.hprint){document.body.classList.remove('psh');window.print();return}
+  if(d.hprint){prClear();window.print();return}
   if(d.hadd){try{await db.collection('schedule').add({time:'',what:'Nový bod',where:'',who:'',contact:'',order:Date.now()})}catch(x){}}
   else if(d.hdel){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Zmazať?';return}try{await db.collection('schedule').doc(d.hdel).delete()}catch(x){}}
   else if(d.hseed){t.disabled=true;for(const[i,[time,what,where,who,contact]]of HDEF.entries()){try{await db.collection('schedule').doc('h'+String(i).padStart(2,'0')).set({time,what,where,who,contact,order:i})}catch(x){}}}});
